@@ -3,6 +3,7 @@
 
 #include "cell_sim.h"
 #include "charge_manager.h"
+#include "sim_scenario.h"
 
 using namespace charge;
 
@@ -275,6 +276,39 @@ void test_counters_restore() {
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 6.0f, m.summary().slot[3].equivalent_cycles);
 }
 
+// Scenariusz trybu symulacji tak, jak działa w firmware: ramki co 10 s czasu symulacji,
+// próba obecności po starcie i na żądanie logiki (2 ramki bez zasilania).
+void test_demo_scenario() {
+  const uint32_t kSpeedup = 10;
+  ChargeConfig cfg;
+  cfg.max_sample_gap_s *= kSpeedup;
+  cfg.probe_interval_s *= kSpeedup;
+  ChargeManager m(cfg);
+  SimScenario sim;
+  int probe_frames_left = 2;
+  ChargerSummary s;
+
+  const SlotState at_15_min[kSlotCount] = {SlotState::CC, SlotState::Full, SlotState::CC, SlotState::CC,
+                                           SlotState::Empty, SlotState::Full, SlotState::CC, SlotState::Empty};
+  while (sim.time_s() < 32 * 60) {
+    MeasurementFrame f;
+    sim.advance(kSpeedup, probe_frames_left == 0, f);
+    m.update(f);
+    s = m.summary();
+    if (probe_frames_left > 0) --probe_frames_left;
+    else if (s.request_presence_probe) probe_frames_left = 2;
+
+    if (sim.time_s() == 15 * 60) {
+      for (int i = 0; i < kSlotCount; ++i) ASSERT_STATE(at_15_min[i], s.slot[i].state);
+      TEST_ASSERT_EQUAL(6, s.cells_present);
+    }
+    if (sim.time_s() == 22 * 60) ASSERT_STATE(SlotState::Empty, s.slot[2].state);  // wyjęte po 20 min
+  }
+  ASSERT_STATE(SlotState::CC, s.slot[4].state);  // włożone po 30 min
+  TEST_ASSERT_EQUAL(6, s.cells_present);
+  TEST_ASSERT_FALSE(s.alarm);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_full_charge_cycle);
@@ -288,5 +322,6 @@ int main(int, char**) {
   RUN_TEST(test_summary_and_probe_request);
   RUN_TEST(test_invalid_samples_ignored);
   RUN_TEST(test_counters_restore);
+  RUN_TEST(test_demo_scenario);
   return UNITY_END();
 }

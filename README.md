@@ -92,12 +92,13 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 
 | Zadanie FreeRTOS | Okres | Co robi |
 |---|---|---|
-| Pomiar + FIR | do ustalenia | przełącza kanały multipleksera, czyta ADC, filtruje próbki, odrzuca wadliwe |
+| Pomiar + FIR | 10 ms (próbki), 1 s (ramka) | przełącza kanały multipleksera, czyta ADC, filtruje próbki, odrzuca wadliwe |
 | Logika ładowania | 1 s | stan gniazd, wykrywanie ogniw, czas, mAh, SoC, pojemność, zabezpieczenia |
+| Przekaźnik | 100 ms | logika odłączania zasilania: alarm, przewrócenie, polecenie z WWW, próba obecności ogniw |
 | IMU | 100 ms | kąt przechyłu z MPU6050, wykrywanie przewrócenia |
-| Komunikacja | do ustalenia | strona WWW, MQTT, polecenia od użytkownika |
+| Komunikacja | 100 ms | strona WWW, MQTT, polecenia od użytkownika |
 
-Zadania wymieniają dane przez kolejki i mutex.
+Zadania wymieniają dane przez kolejkę (ramka pomiarowa) i mutex (wyniki logiki ładowania). Okresy próbkowania to wartości wstępne.
 
 ### Stany gniazda
 
@@ -130,15 +131,26 @@ Szczegóły (wszystkie stany, sposób liczenia SoC, czasu i pojemności, ogranic
 ```text
 .
 ├── docs/img/              grafiki do README
-├── lib/ChargeLogic/       logika ładowania, niezależna od sprzętu
-│   ├── README.md          opis modułu i interfejsu dla reszty zespołu
-│   └── src/               stany gniazd, SoC, czas, pojemność, liczniki
-├── src/                   kod ESP32-C3 (zadania FreeRTOS)
-│   └── charge_task.*      zadanie logiki ładowania
+├── lib/
+│   ├── ChargeLogic/       logika ładowania, niezależna od sprzętu
+│   │   ├── README.md      opis modułu i interfejsu dla reszty zespołu
+│   │   └── src/           stany gniazd, SoC, czas, pojemność, liczniki
+│   └── CellSim/           model ogniwa z TP4056 i scenariusz do testów i symulacji
+├── src/                   kod ESP32-C3
+│   ├── main.cpp           start zadań FreeRTOS
+│   ├── pins.h             piny i kanały multipleksera (do ustalenia)
+│   ├── measurement_task.* pomiar: multiplekser, ADC, filtr FIR
+│   ├── charge_task.*      logika ładowania
+│   ├── relay.*            przekaźnik i logika odłączania zasilania
+│   ├── imu_task.*         MPU6050, wykrywanie przewrócenia
+│   ├── comm_task.*        WWW i MQTT (na razie port szeregowy)
+│   └── simulated_cells.*  tryb symulacji zamiast pomiarów
 ├── test/
-│   └── test_charge_logic/ testy logiki z modelem ogniwa i TP4056
+│   └── test_charge_logic/ testy logiki i scenariusza symulacji
 └── platformio.ini
 ```
+
+Szkielety zadań zawierają oznaczenia `TODO` w miejscach do uzupełnienia. Każde zadanie jest w osobnym pliku, więc praca w kilka osób rzadko daje konflikty w gicie.
 
 ## Kompilacja i testy
 
@@ -164,18 +176,39 @@ pio run -e esp32c3 -t upload
 pio device monitor
 ```
 
-> [!NOTE]
-> W repozytorium nie ma jeszcze `src/main.cpp`, więc kompilacja dla ESP32-C3 się nie powiedzie. Sposób podłączenia zadania logiki ładowania opisuje [lib/ChargeLogic/README.md](lib/ChargeLogic/README.md#podłączenie-w-maincpp).
+### Tryb symulacji
+
+Środowisko `esp32c3-sim` zamiast pomiarów uruchamia model 8 ogniw, a czas płynie w nim 10 razy szybciej. Wystarczy sama płytka ESP32-C3, bez ładowarek i multipleksera. Przydaje się do pracy nad stroną WWW, MQTT i logiką przekaźnika, zanim gotowy będzie sprzęt.
+
+```bash
+pio run -e esp32c3-sim -t upload
+```
+
+Scenariusz (w czasie symulacji):
+- na starcie gniazda są w różnych stanach: ładowanie wstępne, CC, kończące się CV, pełne, puste;
+- po 20 min ogniwo z gniazda 3 zostaje wyjęte;
+- po 30 min do gniazda 5 trafia nowe ogniwo.
+
+Co 5 s stan gniazd jest wypisywany na port szeregowy. Polecenia wpisywane w `pio device monitor`:
+
+| Polecenie | Działanie |
+|---|---|
+| `off` | wyłączenie ładowania (rozwarcie przekaźnika) |
+| `on` | ponowne włączenie ładowania |
+| `reset N` | skasowanie błędu w gnieździe N (1–8) |
 
 ## Stan prac
 
 - [x] Założenia projektu i dobór elementów
 - [x] Schematy blokowe: połączenia i tok przetwarzania
 - [x] Logika etapu ładowania z testami (`lib/ChargeLogic`)
-- [ ] Odczyt ADC przez multiplekser i filtr FIR
-- [ ] Sterowanie przekaźnikiem i logika odłączania zasilania
-- [ ] IMU: kalibracja i wykrywanie przewrócenia
+- [x] `main.cpp` i szkielety wszystkich zadań FreeRTOS
+- [x] Tryb symulacji bez sprzętu (`esp32c3-sim`)
+- [ ] Ustalenie pinów i przypisania kanałów C0–C15 (`src/pins.h`)
+- [ ] Filtr FIR i odrzucanie wadliwych próbek
+- [ ] Logika odłączania zasilania (wersja wstępna działa)
+- [ ] IMU: odczyt MPU6050, kalibracja i filtrowanie
 - [ ] Strona WWW
 - [ ] MQTT
-- [ ] `main.cpp`, czyli połączenie zadań
+- [ ] Pierwsza kompilacja i uruchomienie na ESP32-C3
 - [ ] Montaż, obudowa i kalibracja na prawdziwym sprzęcie

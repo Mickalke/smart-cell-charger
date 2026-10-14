@@ -20,6 +20,7 @@ Logika nie zależy od sprzętu, więc testuje się ją na komputerze.
 | `src/slot_tracker.*` | maszyna stanów jednego gniazda, sesja ładowania, liczniki |
 | `src/charge_manager.*` | 8 gniazd, liczba ogniw, alarm, prośby do logiki przekaźnika |
 | `../../src/charge_task.*` | zadanie FreeRTOS (co 1 s), mutex na wynik, liczniki w NVS |
+| `../CellSim/` | model ogniwa z TP4056 i scenariusz trybu symulacji |
 | `../../test/test_charge_logic/` | testy Unity z modelem ogniwa i TP4056 |
 
 ## Przepływ danych
@@ -106,9 +107,9 @@ pio test -e native
 
 ```cpp
 QueueHandle_t mailbox = xQueueCreate(1, sizeof(charge::MeasurementFrame));
-charge_task_start(mailbox);
+charge_task_start(mailbox, cfg);
 // zadanie pomiarowe:  xQueueOverwrite(mailbox, &frame);
 // WWW / MQTT:         charge::ChargerSummary s = charge_get_summary();
 ```
 
-`main.cpp` jest wspólny dla zespołu i nie ma go w tym katalogu. Bez niego `pio run -e esp32c3` nie zlinkuje projektu.
+Tak robi to [`src/main.cpp`](../../src/main.cpp). Zadanie pomiarowe jest w `src/measurement_task.cpp`, a w trybie symulacji zastępuje je `src/simulated_cells.cpp`. Prośby `request_power_cut` i `request_presence_probe` obsługuje `src/relay.cpp`.

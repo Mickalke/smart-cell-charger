@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-// Prosty model ogniwa 18650 w gnieździe z TP4056, do testów logiki.
+// Prosty model ogniwa 18650 w gnieździe z TP4056, do testów i trybu symulacji.
 // Krzywa OCV i opór celowo różnią się od założeń estymatora.
 struct CellSim {
   bool present = false;

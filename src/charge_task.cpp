@@ -8,12 +8,14 @@
 #include <cstdio>
 
 #include "charge_manager.h"
+#include "simulated_cells.h"
 
 namespace {
 
 constexpr uint32_t kPeriodMs = 1000;
 constexpr uint32_t kSavePeriodS = 600;  // flash ma ograniczoną liczbę zapisów
-constexpr const char* kNvsNamespace = "charge";
+// Symulacja ma osobne liczniki, żeby nie mieszały się z prawdziwymi ładowaniami.
+constexpr const char* kNvsNamespace = SIMULATED_CELLS ? "charge-sim" : "charge";
 
 charge::ChargeManager g_manager;
 charge::ChargerSummary g_summary;
@@ -87,7 +89,8 @@ void charge_task(void*) {
 
 }  // namespace
 
-void charge_task_start(QueueHandle_t measurement_mailbox) {
+void charge_task_start(QueueHandle_t measurement_mailbox, const charge::ChargeConfig& cfg) {
+  g_manager.set_config(cfg);
   g_mailbox = measurement_mailbox;
   g_summary_mutex = xSemaphoreCreateMutex();
   xTaskCreate(charge_task, "charge", 4096, nullptr, 2, nullptr);

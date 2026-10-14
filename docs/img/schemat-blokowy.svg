@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
+  <title id="t">Schemat blokowy – połączenia</title>
+  <desc id="d">Zasilacz 5 V przez bezpiecznik i przekaźnik zasila 8 modułów TP4056. Napięcie ogniwa przez dzielnik 1:2 i napięcie pinu PROG przez rezystor 10 kΩ trafiają do multipleksera CD74HC4067, a z niego do ADC1 ESP32-C3. ESP32-C3 steruje adresem multipleksera przez konwertery BSS138, przekaźnikiem, czyta MPU6050 po I²C i udostępnia dane przez Wi-Fi.</desc>
+  <defs>
+    <style>
+      svg { --bg:#ffffff; --card:#f6f8fa; --box:#ffffff; --border:#d0d7de; --fg:#1f2328; --muted:#59636e;
+            --red:#cf222e; --orange:#bc4c00; --blue:#0969da; --violet:#8250df; --gray:#6e7781; }
+      @media (prefers-color-scheme: dark) {
+        svg { --bg:#0d1117; --card:#161b22; --box:#0d1117; --border:#3d444d; --fg:#e6edf3; --muted:#9198a1;
+              --red:#ff7b72; --orange:#ffa657; --blue:#58a6ff; --violet:#d2a8ff; --gray:#8b949e; }
+      }
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+      .bg { fill: var(--bg); stroke: var(--border); }
+      .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+      .box { fill: var(--box); stroke: var(--border); stroke-width: 1.5; }
+      .box-main { fill: var(--box); stroke: var(--fg); stroke-width: 2; }
+      .h1 { font-size: 22px; font-weight: 700; fill: var(--fg); }
+      .h1-sub { font-size: 14px; fill: var(--muted); }
+      .h { font-size: 15px; font-weight: 600; fill: var(--fg); text-anchor: middle; }
+      .h-big { font-size: 19px; font-weight: 700; fill: var(--fg); text-anchor: middle; }
+      .s { font-size: 12.5px; fill: var(--muted); text-anchor: middle; }
+      .left { text-anchor: start; }
+      .lbl { font-size: 12px; font-weight: 600; }
+      .card-lbl { font-size: 13px; font-weight: 600; fill: var(--muted); text-anchor: end; }
+      .c-red { fill: var(--red); } .c-orange { fill: var(--orange); } .c-blue { fill: var(--blue); }
+      .c-violet { fill: var(--violet); } .c-gray { fill: var(--gray); } .c-muted { fill: var(--muted); }
+      .w { fill: none; stroke-width: 2.25; stroke-linejoin: round; }
+      .w-red { stroke: var(--red); } .w-orange { stroke: var(--orange); } .w-blue { stroke: var(--blue); }
+      .w-violet { stroke: var(--violet); } .w-gray { stroke: var(--gray); stroke-dasharray: 6 5; }
+      .sep { stroke: var(--border); stroke-width: 1; }
+    </style>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="c-red"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="c-orange"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="c-blue"/></marker>
+    <marker id="a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="c-violet"/></marker>
+    <marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="c-gray"/></marker>
+  </defs>
+
+  <rect class="bg" x="0.5" y="0.5" width="1279" height="799" rx="12"/>
+  <text x="40" y="46" class="h1">Schemat blokowy – połączenia</text>
+
+  <!-- Zasilanie -->
+  <rect class="box" x="40" y="96" width="220" height="64" rx="8"/>
+  <text x="150" y="123" class="h">Zasilacz 5 V</text>
+  <text x="150" y="143" class="s">min. 10 A</text>
+
+  <rect class="box" x="320" y="96" width="200" height="64" rx="8"/>
+  <text x="420" y="123" class="h">Bezpiecznik ~10 A</text>
+  <text x="420" y="143" class="s">z oprawką</text>
+
+  <rect class="box" x="580" y="96" width="280" height="64" rx="8"/>
+  <text x="720" y="123" class="h">Moduł przekaźnika 5 V</text>
+  <text x="720" y="143" class="s">styki &gt; 10 A, domyślnie rozwarty</text>
+
+  <path class="w w-red" d="M260 128 H318" marker-end="url(#a-red)"/>
+  <path class="w w-red" d="M520 128 H578" marker-end="url(#a-red)"/>
+
+  <!-- 5 V stałe (przed przekaźnikiem) -->
+  <path class="w w-orange" d="M550 128 V74 H1250 V420 H1202" marker-end="url(#a-orange)"/>
+  <circle cx="550" cy="128" r="4.5" class="c-orange"/>
+  <text x="570" y="66" class="lbl c-orange">5 V stałe: ESP32-C3, multiplekser, cewka przekaźnika</text>
+
+  <!-- 5 V za przekaźnikiem do ładowarek -->
+  <path class="w w-red" d="M600 160 V196 H180 V288" marker-end="url(#a-red)"/>
+  <text x="200" y="189" class="lbl c-red">5 V ładowarek (za przekaźnikiem)</text>
+
+  <!-- Gniazda ×8 -->
+  <rect class="card" x="60" y="240" width="580" height="290" rx="10"/>
+  <rect class="card" x="50" y="230" width="580" height="290" rx="10"/>
+  <rect class="card" x="40" y="220" width="580" height="290" rx="10"/>
+  <text x="600" y="248" class="card-lbl">8 gniazd · każde tak samo</text>
+
+  <rect class="box-main" x="70" y="290" width="220" height="70" rx="8"/>
+  <text x="180" y="319" class="h">TP4056 + DW01</text>
+  <text x="180" y="340" class="s">ładowanie CC/CV 4,2 V, 1 A</text>
+
+  <rect class="box" x="400" y="290" width="190" height="70" rx="8"/>
+  <text x="495" y="319" class="h">Koszyk 18650</text>
+  <text x="495" y="340" class="s">ogniwo Li-ion</text>
+
+  <path class="w w-red" d="M292 325 H398" marker-start="url(#a-red)" marker-end="url(#a-red)"/>
+  <text x="345" y="316" class="lbl c-red" text-anchor="middle">B+ / B−</text>
+
+  <path class="w w-blue" d="M180 360 V408" marker-end="url(#a-blue)"/>
+  <text x="190" y="389" class="lbl c-blue">BAT+</text>
+  <path class="w w-blue" d="M260 360 V385 H465 V408" marker-end="url(#a-blue)"/>
+  <text x="300" y="378" class="lbl c-blue">PROG</text>
+
+  <rect class="box" x="70" y="410" width="220" height="65" rx="8"/>
+  <text x="180" y="437" class="h">Dzielnik 1:2</text>
+  <text x="180" y="457" class="s">100 kΩ / 100 kΩ + 100 nF</text>
+
+  <rect class="box" x="340" y="410" width="250" height="65" rx="8"/>
+  <text x="465" y="437" class="h">Rezystor 10 kΩ</text>
+  <text x="465" y="457" class="s">separacja pinu PROG</text>
+
+  <path class="w w-blue" d="M180 475 V492 H678" marker-end="url(#a-blue)"/>
+  <text x="672" y="486" class="lbl c-blue" text-anchor="end">V1–V8</text>
+  <path class="w w-blue" d="M590 442 H678" marker-end="url(#a-blue)"/>
+  <text x="672" y="435" class="lbl c-blue" text-anchor="end">I1–I8</text>
+
+  <!-- Multiplekser -->
+  <rect class="box-main" x="680" y="270" width="200" height="250" rx="8"/>
+  <text x="780" y="302" class="h">CD74HC4067</text>
+  <text x="780" y="323" class="s">multiplekser 16:1</text>
+  <line class="sep" x1="700" y1="340" x2="860" y2="340"/>
+  <text x="780" y="372" class="s">16 wejść C0–C15:</text>
+  <text x="780" y="391" class="s">napięcie i prąd</text>
+  <text x="780" y="410" class="s">gniazd 1–8</text>
+
+  <path class="w w-blue" d="M880 395 H958" marker-end="url(#a-blue)"/>
+  <text x="919" y="386" class="lbl c-blue" text-anchor="middle">SIG</text>
+
+  <!-- Konwertery poziomów -->
+  <rect class="box" x="680" y="580" width="200" height="70" rx="8"/>
+  <text x="780" y="609" class="h">BSS138 ×4</text>
+  <text x="780" y="630" class="s">konwerter 3,3 → 5 V</text>
+  <path class="w w-violet" d="M780 580 V522" marker-end="url(#a-violet)"/>
+  <text x="790" y="556" class="lbl c-violet">S0–S3</text>
+  <path class="w w-violet" d="M1000 560 V615 H882" marker-end="url(#a-violet)"/>
+  <text x="900" y="607" class="lbl c-violet">GPIO ×4</text>
+
+  <!-- ESP32-C3 -->
+  <rect class="box-main" x="960" y="300" width="240" height="260" rx="10"/>
+  <text x="1080" y="334" class="h-big">ESP32-C3</text>
+  <text x="1080" y="356" class="s">DevKit / SuperMini · FreeRTOS</text>
+  <line class="sep" x1="980" y1="374" x2="1180" y2="374"/>
+  <text x="1080" y="400" class="s">ADC1 ← SIG multipleksera</text>
+  <text x="1080" y="423" class="s">GPIO ×4 → adres S0–S3</text>
+  <text x="1080" y="446" class="s">GPIO → przekaźnik</text>
+  <text x="1080" y="469" class="s">I²C ↔ MPU6050</text>
+  <text x="1080" y="492" class="s">Wi-Fi → WWW, MQTT</text>
+
+  <!-- Sterowanie przekaźnikiem -->
+  <path class="w w-violet" d="M1000 300 V128 H862" marker-end="url(#a-violet)"/>
+  <text x="874" y="119" class="lbl c-violet">GPIO → IN</text>
+
+  <!-- Wi-Fi -->
+  <rect class="box" x="1030" y="168" width="195" height="72" rx="8"/>
+  <text x="1127" y="198" class="h">Wi-Fi</text>
+  <text x="1127" y="219" class="s">strona WWW · serwer MQTT</text>
+  <path class="w w-gray" d="M1127 300 V242" marker-end="url(#a-gray)"/>
+
+  <!-- IMU -->
+  <rect class="box" x="1040" y="610" width="200" height="70" rx="8"/>
+  <text x="1140" y="639" class="h">MPU6050 (GY-521)</text>
+  <text x="1140" y="660" class="s">przechył &gt; 30° przez 2 s</text>
+  <path class="w w-violet" d="M1140 562 V608" marker-start="url(#a-violet)" marker-end="url(#a-violet)"/>
+  <text x="1150" y="591" class="lbl c-violet">I²C</text>
+
+  <!-- Legenda -->
+  <g transform="translate(40 752)">
+    <path class="w w-red" d="M0 0 H28"/><text x="38" y="4" class="s left">5 V za przekaźnikiem</text>
+    <path class="w w-orange" d="M200 0 H228"/><text x="238" y="4" class="s left">5 V stałe</text>
+    <path class="w w-blue" d="M340 0 H368"/><text x="378" y="4" class="s left">sygnał analogowy</text>
+    <path class="w w-violet" d="M520 0 H548"/><text x="558" y="4" class="s left">sterowanie cyfrowe, I²C</text>
+    <path class="w w-gray" d="M730 0 H758"/><text x="768" y="4" class="s left">łączność bezprzewodowa</text>
+  </g>
+  <text x="40" y="782" class="s left">Masa (GND) wspólna, niepokazana. Przypisanie kanałów C0–C15 i pinów GPIO do ustalenia.</text>
+</svg>

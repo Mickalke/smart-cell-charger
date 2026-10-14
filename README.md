@@ -1,0 +1,181 @@
+<p align="center">
+  <img src="docs/img/banner.svg" alt="Inteligentna ładowarka do ogniw 18650" width="100%">
+</p>
+
+<p align="center">
+  <img alt="ESP32-C3" src="https://img.shields.io/badge/MCU-ESP32--C3-E7352C">
+  <img alt="FreeRTOS" src="https://img.shields.io/badge/RTOS-FreeRTOS-2E7D32">
+  <img alt="PlatformIO" src="https://img.shields.io/badge/build-PlatformIO-F5822A">
+  <img alt="8 gniazd 18650" src="https://img.shields.io/badge/gniazda-8%20%C3%97%2018650-0969DA">
+</p>
+
+Ładowarka 8 ogniw Li-ion 18650 zbudowana z gotowych modułów TP4056 i sterowana przez ESP32-C3. W każdym gnieździe mierzy napięcie ogniwa i prąd ładowania, rozpoznaje fazę ładowania i pokazuje dane na żywo na stronie WWW hostowanej na mikrokontrolerze.
+
+Projekt zespołowy z przedmiotu ZZUM, AGH.
+
+> [!WARNING]
+> Ogniwa Li-ion przy złym ładowaniu mogą się zapalić. Nie zostawiaj ładowarki bez nadzoru, nie ładuj ogniw uszkodzonych ani spuchniętych i nie omijaj zabezpieczeń sprzętowych (DW01, bezpiecznik).
+
+## Spis treści
+
+- [Funkcje](#funkcje)
+- [Schemat blokowy](#schemat-blokowy)
+- [Tok przetwarzania danych](#tok-przetwarzania-danych)
+- [Sprzęt](#sprzęt)
+- [Oprogramowanie](#oprogramowanie)
+- [Struktura repozytorium](#struktura-repozytorium)
+- [Kompilacja i testy](#kompilacja-i-testy)
+- [Stan prac](#stan-prac)
+
+## Funkcje
+
+- **Pomiar:** napięcie ogniwa i prąd ładowania w każdym z 8 gniazd.
+- **Filtracja:** cyfrowy filtr FIR rzędu 40, osobno dla każdego kanału, usuwa szum ADC.
+- **Wykrywanie ogniw:** obecność ogniwa w gnieździe i liczba włożonych ogniw.
+- **Fazy ładowania:** wstępne, CC (stały prąd), CV (stałe napięcie), naładowane, błąd.
+- **Parametry:** czas ładowania, czas do naładowania, wprowadzony ładunek (mAh), stan naładowania (%), szacowana pojemność, liczba ładowań.
+- **Odcinanie zasilania:** przekaźnik wyłącza wszystkie ładowarki naraz, automatycznie albo z poziomu strony WWW.
+- **Czujnik położenia:** przechylenie o więcej niż 30° przez 2 s wyłącza ładowanie (MPU6050).
+- **Zabezpieczenia programowe:** limit czasu ładowania, próg napięcia 4,25 V, alarm.
+- **Strona WWW:** działa na ESP32-C3 i pokazuje dane na żywo; dane trafiają też na serwer przez MQTT.
+
+## Schemat blokowy
+
+<p align="center">
+  <img src="docs/img/schemat-blokowy.svg" alt="Schemat blokowy połączeń ładowarki" width="100%">
+</p>
+
+Zasilanie idzie dwiema drogami:
+- **5 V za przekaźnikiem** zasila tylko moduły TP4056, więc rozwarcie przekaźnika wyłącza wszystkie ładowarki.
+- **5 V stałe** zasila ESP32-C3, multiplekser i cewkę przekaźnika. Dzięki temu pomiary i strona WWW działają dalej po odcięciu ładowania.
+
+## Tok przetwarzania danych
+
+<p align="center">
+  <img src="docs/img/tok-przetwarzania.svg" alt="Tok przetwarzania danych od pomiaru do WWW i przekaźnika" width="100%">
+</p>
+
+Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → ADC ESP32-C3 → filtr FIR → logika ładowania → Wi-Fi (WWW, MQTT).
+
+## Sprzęt
+
+| Element | Szt. | Rola |
+|---|:---:|---|
+| ESP32-C3 (DevKit / SuperMini) | 1 | sterowanie, ADC, Wi-Fi |
+| Moduł TP4056 z zabezpieczeniem DW01 | 8 | ładowanie CC/CV do 4,2 V, 1 A |
+| Koszyk na ogniwo 18650 | 8 | gniazda ogniw |
+| CD74HC4067 (moduł) | 1 | multiplekser analogowy 16:1 |
+| Rezystor 100 kΩ | 16 | dzielniki napięcia 1:2 |
+| Kondensator 100 nF | 8 | filtr na wyjściu dzielników |
+| Rezystor 10 kΩ | 16 | separacja pinów PROG (8), podciąganie konwerterów (8) |
+| Tranzystor N-MOSFET BSS138 | 4 | konwersja poziomów S0–S3, 3,3 V → 5 V |
+| Moduł przekaźnika 5 V, styki > 10 A | 1 | odcięcie zasilania modułów |
+| Moduł IMU MPU6050 (GY-521) | 1 | wykrywanie przechylenia |
+| Zasilacz 5 V, min. 10 A | 1 | zasilanie ładowarek i elektroniki |
+| Bezpiecznik ok. 10 A z oprawką | 1 | zabezpieczenie wejścia zasilania |
+| Płytka uniwersalna, przewody, złącza | – | montaż |
+
+### Pomiar
+
+- **Napięcie:** BAT+ → dzielnik 1:2 (100 kΩ / 100 kΩ) z kondensatorem 100 nF. Napięcie 4,2 V daje 2,1 V na wejściu multipleksera.
+- **Prąd:** napięcie pinu PROG przez rezystor 10 kΩ, bez dzielnika. Wzór z noty TP4056: `I = V_PROG / R_PROG × 1200`, czyli przy R_PROG = 1,2 kΩ napięcie 1 V odpowiada 1 A.
+- **Multiplekser:** 16 kanałów C0–C15 (napięcie i prąd gniazd 1–8) trafia na jedno wejście ADC1. Adres S0–S3 idzie przez konwertery BSS138.
+
+### Sterowanie
+
+- Przekaźnik jest domyślnie rozwarty i odcina 5 V wszystkim modułom TP4056.
+- Czujnik MPU6050: przechylenie o więcej niż 30° przez 2 s → wyłączenie ładowania.
+
+## Oprogramowanie
+
+Środowisko: VS Code + PlatformIO, framework Arduino / ESP-IDF, FreeRTOS.
+
+| Zadanie FreeRTOS | Okres | Co robi |
+|---|---|---|
+| Pomiar + FIR | do ustalenia | przełącza kanały multipleksera, czyta ADC, filtruje próbki, odrzuca wadliwe |
+| Logika ładowania | 1 s | stan gniazd, wykrywanie ogniw, czas, mAh, SoC, pojemność, zabezpieczenia |
+| IMU | 100 ms | kąt przechyłu z MPU6050, wykrywanie przewrócenia |
+| Komunikacja | do ustalenia | strona WWW, MQTT, polecenia od użytkownika |
+
+Zadania wymieniają dane przez kolejki i mutex.
+
+### Stany gniazda
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Nieznany" as Unknown
+    state "Pusty" as Empty
+    state "Wstępne" as Pre
+    state "Naładowane" as Full
+    state "Błąd" as Error
+    [*] --> Unknown
+    Unknown --> Empty: brak ogniwa
+    Unknown --> CC: płynie prąd
+    Empty --> Pre: ogniwo rozładowane
+    Empty --> CC: włożono ogniwo
+    Pre --> CC: V ≥ 2,9 V
+    CC --> CV: V ≥ 4,15 V
+    CV --> Full: prąd spadł do I_set/10
+    CC --> Error: 4,25 V, przetężenie, limit czasu
+    CV --> Error
+    Full --> CC: nowe ogniwo
+    Error --> Empty: wyjęcie ogniwa
+```
+
+Szczegóły (wszystkie stany, sposób liczenia SoC, czasu i pojemności, ograniczenia) są w [lib/ChargeLogic/README.md](lib/ChargeLogic/README.md).
+
+## Struktura repozytorium
+
+```text
+.
+├── docs/img/              grafiki do README
+├── lib/ChargeLogic/       logika ładowania, niezależna od sprzętu
+│   ├── README.md          opis modułu i interfejsu dla reszty zespołu
+│   └── src/               stany gniazd, SoC, czas, pojemność, liczniki
+├── src/                   kod ESP32-C3 (zadania FreeRTOS)
+│   └── charge_task.*      zadanie logiki ładowania
+├── test/
+│   └── test_charge_logic/ testy logiki z modelem ogniwa i TP4056
+└── platformio.ini
+```
+
+## Kompilacja i testy
+
+Wymagany [PlatformIO](https://platformio.org/) (rozszerzenie do VS Code albo `pip install platformio`).
+
+Testy logiki na komputerze, bez płytki:
+
+```bash
+pio test -e native
+```
+
+Kompilacja, wgranie na ESP32-C3 i podgląd portu szeregowego:
+
+```bash
+pio run -e esp32c3
+```
+
+```bash
+pio run -e esp32c3 -t upload
+```
+
+```bash
+pio device monitor
+```
+
+> [!NOTE]
+> W repozytorium nie ma jeszcze `src/main.cpp`, więc kompilacja dla ESP32-C3 się nie powiedzie. Sposób podłączenia zadania logiki ładowania opisuje [lib/ChargeLogic/README.md](lib/ChargeLogic/README.md#podłączenie-w-maincpp).
+
+## Stan prac
+
+- [x] Założenia projektu i dobór elementów
+- [x] Schematy blokowe: połączenia i tok przetwarzania
+- [x] Logika etapu ładowania z testami (`lib/ChargeLogic`)
+- [ ] Odczyt ADC przez multiplekser i filtr FIR
+- [ ] Sterowanie przekaźnikiem i logika odłączania zasilania
+- [ ] IMU: kalibracja i wykrywanie przewrócenia
+- [ ] Strona WWW
+- [ ] MQTT
+- [ ] `main.cpp`, czyli połączenie zadań
+- [ ] Montaż, obudowa i kalibracja na prawdziwym sprzęcie

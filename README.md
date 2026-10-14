@@ -154,7 +154,9 @@ Szkielety zadań zawierają oznaczenia `TODO` w miejscach do uzupełnienia. Każ
 
 ## Kompilacja i testy
 
-Wymagany [PlatformIO](https://platformio.org/) (rozszerzenie do VS Code albo `pip install platformio`).
+Wymagany [PlatformIO](https://platformio.org/) (rozszerzenie `platformio.platformio-ide` do VS Code albo `pip install platformio`). Projekt używa platformy [pioarduino](https://github.com/pioarduino/platform-espressif32) (Arduino 3.x), która działa natywnie także na Macach z Apple Silicon, ale wymaga, żeby PlatformIO działało na Pythonie 3.10 lub nowszym.
+
+Debugowanie: płytka podłączona przez złącze USB samego ESP32-C3, w IDE „PlatformIO: Start Debugging” (wbudowany debugger `esp-builtin`, zatrzymanie na początku `setup()`).
 
 Testy logiki na komputerze, bez płytki:
 

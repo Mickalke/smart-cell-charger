@@ -7,3 +7,6 @@
 
 # macOS
 .DS_Store
+
+# Dane dostępowe (Wi-Fi, MQTT)
+secret.h

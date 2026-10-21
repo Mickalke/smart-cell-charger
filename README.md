@@ -130,9 +130,10 @@ Szczegóły (wszystkie stany, sposób liczenia SoC, czasu i pojemności, ogranic
 
 ```text
 .
-├── docs/img/              grafiki do README
-├── raporty/               raporty z zajęć (PDF)
-├── od grzegorza/          prototyp Grzegorza: odczyt ADC z FIR, OTA, logi przez telnet (osobny projekt PlatformIO)
+├── .github/CODEOWNERS     kto przegląda zmiany w której części kodu
+├── docs/
+│   ├── img/               grafiki do README
+│   └── raporty/           raporty z zajęć (PDF)
 ├── lib/
 │   ├── ChargeLogic/       logika ładowania, niezależna od sprzętu
 │   │   ├── README.md      opis modułu i interfejsu dla reszty zespołu
@@ -149,10 +150,13 @@ Szczegóły (wszystkie stany, sposób liczenia SoC, czasu i pojemności, ogranic
 │   └── simulated_cells.*  tryb symulacji zamiast pomiarów
 ├── test/
 │   └── test_charge_logic/ testy logiki i scenariusza symulacji
+├── prototypes/
+│   └── adc-fir-ota/       prototyp toru pomiarowego: ADC z FIR, OTA, logi przez telnet (osobny projekt PlatformIO)
+├── CONTRIBUTING.md        gałęzie, pull requesty, commity
 └── platformio.ini
 ```
 
-Szkielety zadań zawierają oznaczenia `TODO` w miejscach do uzupełnienia. Każde zadanie jest w osobnym pliku, więc praca w kilka osób rzadko daje konflikty w gicie.
+Szkielety zadań zawierają oznaczenia `TODO` w miejscach do uzupełnienia. Każde zadanie jest w osobnym pliku, więc praca w kilka osób rzadko daje konflikty w gicie. Zasady pracy z gałęziami i pull requestami są w [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Kompilacja i testy
 

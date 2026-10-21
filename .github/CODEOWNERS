@@ -1,0 +1,29 @@
+# Właściciele części kodu, zgodnie z podziałem ról w README.
+# GitHub automatycznie prosi ich o przegląd pull requestów, które zmieniają te pliki.
+# Ostatnie pasujące dopasowanie wygrywa.
+
+*                         @Mickalke
+
+# Michał Floras: logika ładowania, symulacja, dokumentacja
+/lib/ChargeLogic/         @Mickalke
+/lib/CellSim/             @Mickalke
+/src/charge_task.*        @Mickalke
+/src/simulated_cells.*    @Mickalke
+/docs/                    @Mickalke
+/README.md                @Mickalke
+
+# Wspólne: piny i multiplekser
+/src/pins.h               @Mickalke @GK-M
+
+# Grzegorz Kapusta: tor pomiarowy, filtr FIR, przekaźnik, MQTT
+/src/measurement_task.*   @GK-M
+/prototypes/adc-fir-ota/  @GK-M
+
+# Wspólne: przekaźnik (MQTT Grzegorza, odłączanie po przechyleniu Mateusza)
+/src/relay.*              @GK-M @MateuszSzwaja
+
+# Mateusz Szwaja: IMU, strona WWW
+/src/imu_task.*           @MateuszSzwaja
+
+# Wspólne: komunikacja (WWW Mateusza, MQTT Grzegorza)
+/src/comm_task.*          @MateuszSzwaja @GK-M

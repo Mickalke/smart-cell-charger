@@ -1,0 +1,39 @@
+# Prototyp: odczyt ADC z filtrem FIR, OTA i logi przez telnet
+
+Autor: Grzegorz Kapusta. Osobny projekt PlatformIO, niezależny od głównego firmware'u w [`src/`](../../src). Służy do sprawdzenia toru pomiarowego na prawdziwym sprzęcie. Rozwiązania, które się sprawdzą, trafiają potem do [`src/measurement_task.cpp`](../../src/measurement_task.cpp).
+
+## Co robi
+
+- Co 2 s (timer FreeRTOS) mierzy wszystkie 16 kanałów multipleksera. Na każdym kanale robi serię odczytów ADC w trybie one-shot, filtruje je dolnoprzepustowym filtrem FIR (okno Hamminga) i przelicza wynik na mV z kalibracją z eFuse.
+- Rozdziela wyniki na napięcia i prądy gniazd i wypisuje je w logach.
+- Obsługuje aktualizacje przez Wi-Fi (ArduinoOTA, host `Smart_charger`, stały adres 192.168.1.15).
+- Logi trafiają jednocześnie na port szeregowy i do klienta telnet (`telnet <IP> 23`).
+- MQTT jest przygotowane, ale na razie zakomentowane.
+
+## Różnice względem głównego projektu
+
+| | Prototyp | Główny projekt (`src/pins.h`) |
+|---|---|---|
+| SIG multipleksera | GPIO0 | GPIO3 |
+| S0–S3 | GPIO21, 7, 6, 5 | GPIO5, 6, 7, 10 |
+| Napięcie gniazd | kanały nieparzyste | kanały parzyste |
+| Prąd gniazd | kanały parzyste | kanały nieparzyste |
+| Filtr FIR | 5010 współczynników, cała seria | 41 współczynników (rząd 40) |
+
+Przypisanie pinów i kanałów trzeba uzgodnić z rzeczywistym okablowaniem.
+
+## Uruchomienie
+
+Utwórz plik `include/secret.h` z danymi sieci Wi-Fi. Jest w `.gitignore`, więc nie trafi do repozytorium:
+
+```cpp
+#pragma once
+#define WIFI_name "nazwa-sieci"
+#define WIFI_pass "haslo"
+```
+
+Potem w tym folderze:
+
+```bash
+pio run -t upload
+```

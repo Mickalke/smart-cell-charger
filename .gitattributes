@@ -1,0 +1,5 @@
+# Jednolite końce linii (LF) niezależnie od systemu: Windows, macOS, Linux.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary

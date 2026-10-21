@@ -25,6 +25,7 @@ Projekt zespołowy z przedmiotu ZZUM, AGH.
 - [Oprogramowanie](#oprogramowanie)
 - [Struktura repozytorium](#struktura-repozytorium)
 - [Kompilacja i testy](#kompilacja-i-testy)
+- [Zespół](#zespół)
 - [Stan prac](#stan-prac)
 
 ## Funkcje
@@ -63,12 +64,11 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 |---|:---:|---|
 | ESP32-C3 (DevKit / SuperMini) | 1 | sterowanie, ADC, Wi-Fi |
 | Moduł TP4056 z zabezpieczeniem DW01 | 8 | ładowanie CC/CV do 4,2 V, 1 A |
-| Koszyk na ogniwo 18650 | 8 | gniazda ogniw |
-| CD74HC4067 (moduł) | 1 | multiplekser analogowy 16:1 |
+| Obudowa z gniazdami na ogniwa (druk 3D) | 1 | dedykowane gniazda ogniw zamiast koszyków |
+| CD74HC4067M (moduł) | 1 | multiplekser analogowy 16:1 |
 | Rezystor 100 kΩ | 16 | dzielniki napięcia 1:2 |
-| Kondensator 100 nF | 8 | filtr na wyjściu dzielników |
 | Rezystor 10 kΩ | 16 | separacja pinów PROG (8), podciąganie konwerterów (8) |
-| Tranzystor N-MOSFET BSS138 | 4 | konwersja poziomów S0–S3, 3,3 V → 5 V |
+| Tranzystor N-MOSFET | 4 | konwersja poziomów S0–S3, 3,3 V → 5 V |
 | Moduł przekaźnika 5 V, styki > 10 A | 1 | odcięcie zasilania modułów |
 | Moduł IMU MPU6050 (GY-521) | 1 | wykrywanie przechylenia |
 | Zasilacz 5 V, min. 10 A | 1 | zasilanie ładowarek i elektroniki |
@@ -77,9 +77,9 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 
 ### Pomiar
 
-- **Napięcie:** BAT+ → dzielnik 1:2 (100 kΩ / 100 kΩ) z kondensatorem 100 nF. Napięcie 4,2 V daje 2,1 V na wejściu multipleksera.
+- **Napięcie:** BAT+ → dzielnik 1:2 (100 kΩ / 100 kΩ). Napięcie 4,2 V daje 2,1 V na wejściu multipleksera.
 - **Prąd:** napięcie pinu PROG przez rezystor 10 kΩ, bez dzielnika. Wzór z noty TP4056: `I = V_PROG / R_PROG × 1200`, czyli przy R_PROG = 1,2 kΩ napięcie 1 V odpowiada 1 A.
-- **Multiplekser:** 16 kanałów C0–C15 (napięcie i prąd gniazd 1–8) trafia na jedno wejście ADC1. Adres S0–S3 idzie przez konwertery BSS138.
+- **Multiplekser:** 16 kanałów C0–C15 (napięcie i prąd gniazd 1–8) trafia na jedno wejście ADC1. ESP32-C3 przełącza kolejny kanał co 200 ms i w trakcie pomiaru czyta ADC bezpośrednio (direct read), więc pełny cykl 16 kanałów trwa 3,2 s. Adres S0–S3 idzie przez konwertery poziomów na tranzystorach N-MOSFET.
 
 ### Sterowanie
 
@@ -92,13 +92,13 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 
 | Zadanie FreeRTOS | Okres | Co robi |
 |---|---|---|
-| Pomiar + FIR | 10 ms (próbki), 1 s (ramka) | przełącza kanały multipleksera, czyta ADC, filtruje próbki, odrzuca wadliwe |
+| Pomiar + FIR | kanał co 200 ms, ramka co 1 s | przełącza kanał multipleksera co 200 ms, czyta ADC1 bezpośrednio (direct read), filtruje próbki FIR 40. rzędu, odrzuca wadliwe |
 | Logika ładowania | 1 s | stan gniazd, wykrywanie ogniw, czas, mAh, SoC, pojemność, zabezpieczenia |
 | Przekaźnik | 100 ms | logika odłączania zasilania: alarm, przewrócenie, polecenie z WWW, próba obecności ogniw |
 | IMU | 100 ms | kąt przechyłu z MPU6050, wykrywanie przewrócenia |
 | Komunikacja | 100 ms | strona WWW, MQTT, polecenia od użytkownika |
 
-Zadania wymieniają dane przez kolejkę (ramka pomiarowa) i mutex (wyniki logiki ładowania). Okresy próbkowania to wartości wstępne.
+Zadania wymieniają dane przez kolejkę (ramka pomiarowa) i mutex (wyniki logiki ładowania). Ramka zawiera ostatnie wartości wszystkich kanałów; gniazdo, którego kanały zmierzono przed przełączeniem przekaźnika, jest oznaczone jako nieważne do następnego pomiaru.
 
 ### Stany gniazda
 
@@ -131,6 +131,8 @@ Szczegóły (wszystkie stany, sposób liczenia SoC, czasu i pojemności, ogranic
 ```text
 .
 ├── docs/img/              grafiki do README
+├── raporty/               raporty z zajęć (PDF)
+├── od grzegorza/          prototyp Grzegorza: odczyt ADC z FIR, OTA, logi przez telnet (osobny projekt PlatformIO)
 ├── lib/
 │   ├── ChargeLogic/       logika ładowania, niezależna od sprzętu
 │   │   ├── README.md      opis modułu i interfejsu dla reszty zespołu
@@ -199,6 +201,21 @@ Co 5 s stan gniazd jest wypisywany na port szeregowy. Polecenia wpisywane w `pio
 | `on` | ponowne włączenie ładowania |
 | `reset N` | skasowanie błędu w gnieździe N (1–8) |
 
+## Zespół
+
+Michał Floras, Grzegorz Kapusta, Mateusz Szwaja. Każda osoba odpowiada za jeden fragment sprzętu, jedno zadanie FreeRTOS i jeden kanał komunikacji lub prezentacji.
+
+| Obszar | Michał Floras | Grzegorz Kapusta | Mateusz Szwaja |
+|---|---|---|---|
+| Sprzęt | logika multipleksera: licznik binarny S0–S3, przełączanie kanałów C0–C15 | tor pomiarowy: dzielniki 1:2, pomiar prądu z PROG, kalibracja ADC | IMU MPU6050: kalibracja i filtrowanie odczytów |
+| Zadanie FreeRTOS | logika ładowania (co 1 s) | pomiar + filtr FIR | IMU (co 100 ms) |
+| Przetwarzanie danych | faza ładowania, czas ładowania i do naładowania, stan % ogniwa, pojemność mAh, cykle ładowania, wykrywanie ogniw | implementacja filtru FIR 40. rzędu dla 8 ogniw | zebranie danych i dobór współczynników FIR, odrzucanie wadliwych próbek |
+| Bezpieczeństwo | zabezpieczenia programowe: limit czasu, próg 4,25 V, alarm | sterowanie przekaźnikiem (MQTT) | logika odłączania zasilania po przechyleniu |
+| Komunikacja / prezentacja | grafika na GitHub, README | MQTT: wysyłanie danych na serwer | strona WWW: kod HTML, wyświetlanie danych |
+| Wykonanie | montaż płytki (wspólnie) | obudowa | montaż płytki (wspólnie) |
+
+Wspólnie: testy integracyjne całego toru i harmonogram prac (do ustalenia).
+
 ## Stan prac
 
 - [x] Założenia projektu i dobór elementów
@@ -213,4 +230,5 @@ Co 5 s stan gniazd jest wypisywany na port szeregowy. Polecenia wpisywane w `pio
 - [ ] Strona WWW
 - [ ] MQTT
 - [ ] Pierwsza kompilacja i uruchomienie na ESP32-C3
-- [ ] Montaż, obudowa i kalibracja na prawdziwym sprzęcie
+- [ ] Obudowa z gniazdami na ogniwa (druk 3D)
+- [ ] Montaż i kalibracja na prawdziwym sprzęcie

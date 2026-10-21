@@ -13,9 +13,9 @@
 namespace {
 
 constexpr uint32_t kPeriodMs = 100;
-// Próba obecności: przekaźnik rozwarty na tyle długo, żeby filtr FIR się ustalił
-// i logika ładowania dostała co najmniej jedną ramkę bez zasilania.
-constexpr uint32_t kProbeMs = 2500;
+// Próba obecności: przekaźnik rozwarty na tyle długo, żeby multiplekser zmierzył na nowo
+// wszystkie 16 kanałów (3,2 s) i logika ładowania dostała co najmniej jedną ramkę bez zasilania.
+constexpr uint32_t kProbeMs = 5000;
 constexpr uint32_t kMinProbeGapMs = 10000;
 
 std::atomic<bool> g_powered{false};

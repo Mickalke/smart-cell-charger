@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
   <title id="t">Schemat blokowy – połączenia</title>
-  <desc id="d">Zasilacz 5 V przez bezpiecznik i przekaźnik zasila 8 modułów TP4056. Napięcie ogniwa przez dzielnik 1:2 i napięcie pinu PROG przez rezystor 10 kΩ trafiają do multipleksera CD74HC4067, a z niego do ADC1 ESP32-C3. ESP32-C3 steruje adresem multipleksera przez konwertery BSS138, przekaźnikiem, czyta MPU6050 po I²C i udostępnia dane przez Wi-Fi.</desc>
+  <desc id="d">Zasilacz 5 V przez bezpiecznik i przekaźnik zasila 8 modułów TP4056. Napięcie ogniwa przez dzielnik 1:2 i napięcie pinu PROG przez rezystor 10 kΩ trafiają do multipleksera CD74HC4067, a z niego do ADC1 ESP32-C3. ESP32-C3 steruje adresem multipleksera przez konwertery na tranzystorach N-MOSFET, przekaźnikiem, czyta MPU6050 po I²C i udostępnia dane przez Wi-Fi.</desc>
   <defs>
     <style>
       svg { --bg:#ffffff; --card:#f6f8fa; --box:#ffffff; --border:#d0d7de; --fg:#1f2328; --muted:#59636e;
@@ -75,8 +75,8 @@
   <text x="180" y="340" class="s">ładowanie CC/CV 4,2 V, 1 A</text>
 
   <rect class="box" x="400" y="290" width="190" height="70" rx="8"/>
-  <text x="495" y="319" class="h">Koszyk 18650</text>
-  <text x="495" y="340" class="s">ogniwo Li-ion</text>
+  <text x="495" y="319" class="h">Gniazdo 18650</text>
+  <text x="495" y="340" class="s">obudowa (druk 3D)</text>
 
   <path class="w w-red" d="M292 325 H398" marker-start="url(#a-red)" marker-end="url(#a-red)"/>
   <text x="345" y="316" class="lbl c-red" text-anchor="middle">B+ / B−</text>
@@ -88,7 +88,7 @@
 
   <rect class="box" x="70" y="410" width="220" height="65" rx="8"/>
   <text x="180" y="437" class="h">Dzielnik 1:2</text>
-  <text x="180" y="457" class="s">100 kΩ / 100 kΩ + 100 nF</text>
+  <text x="180" y="457" class="s">100 kΩ / 100 kΩ</text>
 
   <rect class="box" x="340" y="410" width="250" height="65" rx="8"/>
   <text x="465" y="437" class="h">Rezystor 10 kΩ</text>
@@ -113,7 +113,7 @@
 
   <!-- Konwertery poziomów -->
   <rect class="box" x="680" y="580" width="200" height="70" rx="8"/>
-  <text x="780" y="609" class="h">BSS138 ×4</text>
+  <text x="780" y="609" class="h">N-MOSFET ×4</text>
   <text x="780" y="630" class="s">konwerter 3,3 → 5 V</text>
   <path class="w w-violet" d="M780 580 V522" marker-end="url(#a-violet)"/>
   <text x="790" y="556" class="lbl c-violet">S0–S3</text>

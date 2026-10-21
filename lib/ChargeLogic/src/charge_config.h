@@ -33,7 +33,7 @@ struct ChargeConfig {
   uint32_t max_precharge_time_s = 30 * 60;
 
   // Estymacja
-  float internal_resistance_ohm = 0.15f;  // ogniwo + koszyk, do napięcia spoczynkowego
+  float internal_resistance_ohm = 0.15f;  // ogniwo + gniazdo, do napięcia spoczynkowego
   float nominal_capacity_mah = 2500.0f;   // dopóki pojemność nie jest znana
   float cv_entry_soc_percent = 85.0f;     // typowy SoC, gdy prąd w CV zaczyna spadać
   float cv_tau_default_s = 1200.0f;       // stała czasowa zaniku prądu w CV przed jej pomiarem

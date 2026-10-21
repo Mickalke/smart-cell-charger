@@ -8,7 +8,7 @@ struct CellSim {
   bool present = false;
   float capacity_mah = 3000.0f;
   float soc = 0.5f;      // 0..1
-  float r_ohm = 0.12f;   // opór wewnętrzny + koszyk (estymator zakłada 0,15 Ω)
+  float r_ohm = 0.12f;   // opór wewnętrzny + gniazdo (estymator zakłada 0,15 Ω)
   bool terminated = false;
 
   float ocv() const {

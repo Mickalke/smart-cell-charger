@@ -88,13 +88,13 @@ Wyniki w symulacji (ogniwo 3000 mAh, start od 5 %):
 
 ## Ograniczenia, do uzgodnienia w zespole
 
-- **Puste gniazdo i naładowane ogniwo wyglądają tak samo** przy włączonym zasilaniu: ~4,2 V i 0 A. Rozróżnia je dopiero krótkie (1–2 s) rozwarcie przekaźnika, o które moduł prosi flagą `request_presence_probe`. Bez tego gniazdo zostaje w stanie Unknown albo Full.
+- **Puste gniazdo i naładowane ogniwo wyglądają tak samo** przy włączonym zasilaniu: ~4,2 V i 0 A. Rozróżnia je dopiero krótkie (5 s, tyle trwa ponowny pomiar wszystkich 16 kanałów multipleksera) rozwarcie przekaźnika, o które moduł prosi flagą `request_presence_probe`. Bez tego gniazdo zostaje w stanie Unknown albo Full.
 - **Próba wyłącza na chwilę wszystkie ładowarki.** Moduł prosi o nią:
   - od razu, gdy któreś gniazdo jest Unknown;
   - co `probe_interval_s` (5 min), gdy któreś gniazdo nie ładuje.
 
   To ok. 290 przełączeń przekaźnika na dobę.
-- **Tablica OCV i `internal_resistance_ohm` to wartości typowe.** Najlepiej zmierzyć je na Waszych ogniwach i koszykach.
+- **Tablica OCV i `internal_resistance_ohm` to wartości typowe.** Najlepiej zmierzyć je na Waszych ogniwach i gniazdach obudowy.
 - **Próg 4,25 V jest blisko napięcia CV TP4056** (4,2 V ± 1 %). Fałszywe alarmy zależą od kalibracji ADC.
 
 ## Testy

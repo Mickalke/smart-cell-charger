@@ -5,7 +5,7 @@
 // Piny ESP32-C3: propozycja, do ustalenia w zespole.
 // GPIO2, GPIO8 i GPIO9 to piny bootstrapping: przy starcie muszą być w stanie wysokim.
 constexpr uint8_t kMuxSigPin = 3;                     // ADC1_CH3, wyjście SIG multipleksera
-constexpr uint8_t kMuxSelectPins[4] = {5, 6, 7, 10};  // S0..S3, przez konwertery BSS138
+constexpr uint8_t kMuxSelectPins[4] = {5, 6, 7, 10};  // S0..S3, przez konwertery na N-MOSFET
 constexpr uint8_t kRelayPin = 4;
 constexpr bool kRelayActiveHigh = true;  // TODO: sprawdzić moduł, wiele jest sterowanych stanem niskim
 constexpr uint8_t kI2cSdaPin = 8;

@@ -3,17 +3,18 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "freertos/timers.h"
+
+#include "secrets.h"
+#include "config.h"
+
 #include <WiFi.h>
 #include <ArduinoOTA.h>
-#include "secret.h"
-#include "esp_adc_cal.h"
+
 
 //#include "EspMQTTClient.h"
 
 
-const int ile_kanalow = 16; //Liczba obsługiwanych kanałów ADC
-const int ile_probek = 5010; //Liczba pomiarów one shot na kanał (filtrowane FIR)
-float dzielnik = 2; //Zastosowany dzielnik napięcia na wejściu do esp32
+
 
 //Bufor w RAM na surowe próbki z wszystkich kanałów (surowe wartości ADC 0-4095)
 static uint16_t probki_adc[ile_kanalow][ile_probek];
@@ -27,21 +28,13 @@ const UBaseType_t priorytet_odczytu = configMAX_PRIORITIES - 1;
 //Mutex chroniący multiplexer i bufor próbek (odczyt wywoływany z dwóch tasków)
 SemaphoreHandle_t adc_mutex = NULL;
 
-//Filtr FIR dolnoprzepustowy (okno Hamminga), wzmocnienie DC = 1
-const int fir_rzad = 5010;        //Liczba współczynników filtru (nieparzysta, <= ile_probek)
-float fir_odciecie = 0.02;       //Częstotliwość odcięcia jako ułamek częstotliwości próbkowania (0 - 0.5)
-float fir_wsp[fir_rzad];         //Współczynniki filtru, liczone w setup()
 
-
-int ADC_SIG = 0; //Pin od odczytów z multiplexera ADC
-int channel[4] = {21,7,6,5}; //c0-c3 ustawianie kanałów do oczytu
-int GPIO_reset = 10;
 
 //Czasy [ms]
 uint32_t czas_ustalenia_kanalu = 50;   //Odczekanie po przełączeniu kanału multiplexera
 uint32_t czas_wylaczenia_ladowarek = 50; //Odczekanie na wyłączenie ładowarek przed pomiarem akumulatorów
 uint32_t okres_odczytu = 2000;          //Okres timera wyzwalającego odczyt ADC
-uint32_t okres_ota = 150;              //Okres obsługi OTA / telnet
+uint32_t okres_ota = 150;              //Okres obsługi OTA
 uint32_t czas_reconnect_wifi = 5000;   //Odstęp między próbami ponownego połączenia z WiFi
 
 
@@ -57,59 +50,6 @@ QueueHandle_t queue23 = NULL;
 
 //Hendler ota
 TaskHandle_t xOTAUpdateTaskHandle = NULL;
-
-//Logger dublujący wyjście na Serial (USB) i na podłączonego klienta telnet
-class TelnetLogger : public Print {
-public:
-    void begin(uint16_t port = 23) {
-        server = new WiFiServer(port);
-        server->begin();
-        server->setNoDelay(true);
-    }
-
-    void poll() {
-        if (!server) return;
-        if (server->hasClient()) {
-            WiFiClient newClient = server->available();
-            if (client && client.connected()) {
-                client.stop();
-            }
-            client = newClient;
-        }
-    }
-
-    size_t write(uint8_t c) override {
-        Serial.write(c);
-        writeTelnet(c);
-        return 1;
-    }
-
-    size_t write(const uint8_t *buffer, size_t size) override {
-        Serial.write(buffer, size);
-        for (size_t i = 0; i < size; i++) {
-            writeTelnet(buffer[i]);
-        }
-        return size;
-    }
-
-private:
-    WiFiServer* server = nullptr;
-    WiFiClient client;
-    bool lastWasCR = false;
-
-    // Telnet oczekuje CRLF na końcu linii - printf() u nas wysyła samo "\n",
-    // co bez tego dopisania CR daje "schodkowy" układ tekstu w kliencie.
-    void writeTelnet(uint8_t c) {
-        if (!client || !client.connected()) return;
-        if (c == '\n' && !lastWasCR) {
-            client.write('\r');
-        }
-        client.write(c);
-        lastWasCR = (c == '\r');
-    }
-};
-
-TelnetLogger logger;
 
 
 //Handler timera
@@ -146,7 +86,6 @@ void vOtaTask(void* pvParameters) {
             }
         }
         ArduinoOTA.handle();
-        logger.poll();
         vTaskDelay(pdMS_TO_TICKS(okres_ota));
     }
 }
@@ -157,31 +96,8 @@ void TimerCallback(TimerHandle_t xTimer)
     xTaskNotifyGive(odczyt);
 }
 
-//Wyznaczenie współczynników filtru FIR metodą okienkowanego sinc
-void fir_init()
-{
-    const int srodek = (fir_rzad - 1) / 2;
-    float suma = 0;
-
-    for (int i = 0; i < fir_rzad; i++)
-    {
-        int m = i - srodek;
-        float h = (m == 0) ? 2.0f * fir_odciecie
-                           : sinf(2.0f * PI * fir_odciecie * m) / (PI * m);
-        float okno = 0.54f - 0.46f * cosf(2.0f * PI * i / (fir_rzad - 1));
-        fir_wsp[i] = h * okno;
-        suma += fir_wsp[i];
-    }
-
-    // Normalizacja, żeby wzmocnienie dla składowej stałej wynosiło 1
-    for (int i = 0; i < fir_rzad; i++)
-    {
-        fir_wsp[i] /= suma;
-    }
-}
-
-//Przeliczenie przefiltrowanej (ułamkowej) wartości surowej na mV z kalibracją eFuse.
-//Interpolacja między sąsiednimi kodami ADC zachowuje rozdzielczość uzyskaną z filtracji.
+//Przeliczenie uśrednionej (ułamkowej) wartości surowej na mV z kalibracją eFuse.
+//Interpolacja między sąsiednimi kodami ADC zachowuje rozdzielczość uzyskaną z uśredniania.
 float adc_raw_na_mv(float raw)
 {
     if (raw < 0) raw = 0;
@@ -220,30 +136,29 @@ void odczyt_adc_raw(float *dane)
         suma_pomiarow += ile_pomiarow[p_channel];
     }
 
-    // Etap 2: filtr FIR na zapisanych próbkach - wynikiem jest wyjście filtru
-    // dla ostatniej próbki (splot z ostatnimi fir_rzad próbkami)
+    // Etap 2: średnia z zapisanych próbek każdego kanału
     for (int k = 0; k < ile_kanalow; k++)
     {
-        float y = 0;
-        for (int i = 0; i < fir_rzad; i++)
+        float suma = 0;
+        for (int n = 0; n < ile_probek; n++)
         {
-            y += fir_wsp[i] * probki_adc[k][ile_probek - 1 - i];
+            suma += probki_adc[k][n];
         }
-        dane[k] = adc_raw_na_mv(y);// * dzielnik;
+        dane[k] = adc_raw_na_mv(suma / ile_probek);// * dzielnik;
     }
 
     xSemaphoreGive(adc_mutex);
 
-    logger.printf("Odczytano pomiary z wszystkich kanalow, lacznie wykonano %lu pomiarow\n", suma_pomiarow);
-    logger.println();
+    Serial.printf("Odczytano pomiary z wszystkich kanalow, lacznie wykonano %lu pomiarow\n", suma_pomiarow);
+    Serial.println();
 
     for (int i = 0; i < ile_kanalow; i++)
     {
-        logger.printf("Odczyt z kanalu %d: %.2f (pomiarow: %lu)\n", i, dane[i], ile_pomiarow[i]);
+        Serial.printf("Odczyt z kanalu %d: %.2f (pomiarow: %lu)\n", i, dane[i], ile_pomiarow[i]);
 
         if (i == ile_kanalow - 1)
         {
-            logger.println();
+            Serial.println();
         }
     }
 
@@ -260,10 +175,10 @@ void odczyt_danych(void *pvParameters){
             odczyt_adc_raw(tab_odczyt_adc);
             
             if(xQueueSend(queue12, tab_odczyt_adc, portMAX_DELAY) != pdPASS){
-                logger.println("Blad wysylania do kolejki napięć");
+                Serial.println("Blad wysylania do kolejki napięć");
             }
             else{
-                logger.println("Wysłano dane do kolejki taska z napięcia \n");
+                Serial.println("Wysłano dane do kolejki taska z napięcia \n");
             }     
         }
     }
@@ -285,21 +200,21 @@ void pomiar_napiecia(void *paramter){
 
                     tab_napiecia[i] = tab_receive[1 + i * 2];
 
-                    logger.printf("Napiecie na ogniwie  %d rowna sie %.2f \n", i+1, tab_napiecia[i]);
+                    Serial.printf("Napiecie na ogniwie  %d rowna sie %.2f \n", i+1, tab_napiecia[i]);
 
                     if (i == (ile_kanalow / 2) - 1){
-                        logger.print("\n");
+                        Serial.print("\n");
                     }
                 } 
 
             if (xQueueSend(queue23, tab_receive, portMAX_DELAY) != pdPASS){
-                    logger.println("Blad wysylania do kolejki nateżeń \n ");
+                    Serial.println("Blad wysylania do kolejki nateżeń \n ");
             }
             else{
-                logger.println("Wysyłanie do kolejki nateżeń \n ");
+                Serial.println("Wysyłanie do kolejki nateżeń \n ");
             } 
         }
-        else logger.println("Błąd otrzymanych danych z adc");
+        else Serial.println("Błąd otrzymanych danych z adc");
     } 
 
     
@@ -317,22 +232,22 @@ void pomiar_natezenia(void *parametr){
     for(;;){
 
         if (xQueueReceive(queue23, tab_receive, portMAX_DELAY) != pdPASS){
-            logger.println("Blad odbioru danych z kolejki natezen");
+            Serial.println("Blad odbioru danych z kolejki natezen");
         }
-        else logger.println("Odebrano dane przesłane z funkcji napięć \n");
+        else Serial.println("Odebrano dane przesłane z funkcji napięć \n");
 
         for (int i = 0; i < ile_kanalow/2; i++){
 
             tab_natezen[i] = tab_receive[i*2];
 
-            logger.printf("Natezenie na ogniwie  %d rowna sie %.2f \n",i+1, tab_natezen[i]);
+            Serial.printf("Natezenie na ogniwie  %d rowna sie %.2f \n",i+1, tab_natezen[i]);
             sumaryczny_prad += tab_natezen[i];
             if(i == (ile_kanalow/2)-1){
-                logger.print("\n");
+                Serial.print("\n");
             } 
         }
-        logger.printf("Sumaryczny pobor pradu z wszystkich ogniw wynosi: %.2f mA \n", sumaryczny_prad);
-        logger.print("\n");
+        Serial.printf("Sumaryczny pobor pradu z wszystkich ogniw wynosi: %.2f mA \n", sumaryczny_prad);
+        Serial.print("\n");
         sumaryczny_prad = 0;
 
     }
@@ -349,7 +264,7 @@ void napiecie_battery(void *pvParam){
     for(;;){
 
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        logger.println("Otrzymano polecenie odczytu napiecia na akumulatorach");
+        Serial.println("Otrzymano polecenie odczytu napiecia na akumulatorach");
 
         //reset_stan = false;
         vTaskDelay(pdMS_TO_TICKS(czas_wylaczenia_ladowarek)); // Czas na wyłączenie w 100% ładowarek
@@ -358,7 +273,7 @@ void napiecie_battery(void *pvParam){
         for(int i = 0; i < ile_kanalow / 2; i++){
 
             i_batery[i] = pomiary[1 + i*2];
-            logger.printf("Napiecie na baterii [%d]: %.2f mV\n", i, i_batery[i]);
+            Serial.printf("Napiecie na baterii [%d]: %.2f mV\n", i, i_batery[i]);
         }
         //reset_stan = true;
     }
@@ -379,13 +294,13 @@ void setup(){
     pinMode(GPIO_reset,OUTPUT);
     digitalWrite(GPIO_reset,reset_stan);
 
-    logger.printf("Kanał: %d ustawiony jako Input \n", ADC_SIG);
+    Serial.printf("Kanał: %d ustawiony jako Input \n", ADC_SIG);
     //Najwyższa dokładność sprzętowa: pełne 12 bitów, tłumienie tylko na pinie pomiarowym,
     //kalibracja fabryczna z eFuse do przeliczenia na mV
     analogReadResolution(12);
     analogSetPinAttenuation(ADC_SIG, (adc_attenuation_t)adc_tlumienie);
     esp_adc_cal_value_t zrodlo_kal = esp_adc_cal_characterize(ADC_UNIT_1, adc_tlumienie, ADC_WIDTH_BIT_12, 1100, &adc_kalibracja);
-    logger.printf("Kalibracja ADC: %s\n", zrodlo_kal == ESP_ADC_CAL_VAL_EFUSE_TP ? "eFuse Two Point" : "domyslna (brak eFuse)");
+    Serial.printf("Kalibracja ADC: %s\n", zrodlo_kal == ESP_ADC_CAL_VAL_EFUSE_TP ? "eFuse Two Point" : "domyslna (brak eFuse)");
 
     IPAddress local_IP(192, 168, 1, 15);
     IPAddress gateway(192, 168, 1, 1);
@@ -393,16 +308,13 @@ void setup(){
     WiFi.config(local_IP, gateway, subnet);
     WiFi.begin(WIFI_name, WIFI_pass);
     ReconnetTime = millis();
-    logger.print("IP address: ");
-    logger.println(WiFi.localIP());
+    Serial.print("IP address: ");
+    Serial.println(WiFi.localIP());
     
 
     //Metoda od ArduinoOTA do obsługi OTA (Over-the-Air) aktualizacji
     ArduinoOTA.setHostname("Smart_charger");
     ArduinoOTA.begin();
-
-    //Start serwera telnet (podgląd logów zdalnie: telnet <IP> 23)
-    logger.begin();
 
     //Ustawienia do mqtt
     // client.enableDebuggingMessages();
@@ -413,11 +325,10 @@ void setup(){
     //Wyjścia dla S0-S3
     for(int i=0;i<4;i++){
         pinMode(channel[i], OUTPUT);
-        logger.printf("Kanał: %d ustawiony jako Output \n", channel[i]);
+        Serial.printf("Kanał: %d ustawiony jako Output \n", channel[i]);
     }
 
     adc_mutex = xSemaphoreCreateMutex();
-    fir_init();
 
     //Tworzenie Kolejki
     queue12 = xQueueCreate(5, sizeof(float) * ile_kanalow);
@@ -449,8 +360,8 @@ void setup(){
 // void onConnectionEstablished(){
 //   // Subskrypcja tematu od odczytania napięcia na akumulatorach
 //     client.subscribe(TEMAT_Battery_voltage, [](const String & payload) {
-//     logger.print("Odebrano temat: ");
-//     logger.println(payload);
+//     Serial.print("Odebrano temat: ");
+//     Serial.println(payload);
 //
 //     if (payload == "1") {
 //       xTaskNotifyGive(battery);

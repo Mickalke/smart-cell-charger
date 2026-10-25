@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
   <title id="t">Tok przetwarzania danych</title>
-  <desc id="d">Sygnały z 8 modułów TP4056 przez dzielniki i multiplekser trafiają do ADC. Zadanie pomiarowe co 200 ms przełącza kolejny kanał multipleksera, czyta ADC bezpośrednio, filtruje próbki filtrem FIR i wysyła ramkę przez kolejkę do zadania logiki ładowania, które wyznacza stan gniazd, wykrywa ogniwa, liczy parametry i pilnuje zabezpieczeń. Wyniki chronione mutexem czyta zadanie komunikacji (WWW, MQTT). Alarm, przewrócenie wykryte przez IMU albo polecenie z WWW powodują rozwarcie przekaźnika.</desc>
+  <desc id="d">Sygnały z 8 modułów TP4056 przez dzielniki i multiplekser trafiają do ADC. Zadanie pomiarowe co 200 ms przełącza kolejny kanał multipleksera, robi serię odczytów ADC one-shot, filtruje ją dolnoprzepustowym filtrem FIR z oknem Hamminga, przelicza na mV z kalibracją eFuse i wysyła ramkę przez kolejkę do zadania logiki ładowania, które wyznacza stan gniazd, wykrywa ogniwa, liczy parametry i pilnuje zabezpieczeń. Wyniki chronione mutexem czyta zadanie komunikacji (WWW, MQTT). Alarm, przewrócenie wykryte przez IMU albo polecenie z WWW powodują rozwarcie przekaźnika.</desc>
   <defs>
     <style>
       svg { --bg:#ffffff; --card:#f6f8fa; --box:#ffffff; --border:#d0d7de; --fg:#1f2328; --muted:#59636e; --data:#57606a;
@@ -73,10 +73,10 @@
 
   <rect class="box" x="220" y="218" width="176" height="64" rx="8"/>
   <text x="308" y="245" class="h">ADC1 · 12 bit</text>
-  <text x="308" y="265" class="s">kanał co 200 ms</text>
+  <text x="308" y="265" class="s">co 200 ms, one-shot</text>
   <rect class="box" x="428" y="218" width="176" height="64" rx="8"/>
   <text x="516" y="245" class="h">Filtr FIR</text>
-  <text x="516" y="265" class="s">rząd 40, każdy kanał</text>
+  <text x="516" y="265" class="s">okno Hamminga → mV</text>
   <rect class="box" x="636" y="218" width="176" height="64" rx="8"/>
   <text x="724" y="245" class="h">Odrzucenie</text>
   <text x="724" y="265" class="s">wadliwych próbek</text>

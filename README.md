@@ -92,7 +92,7 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 
 | Zadanie FreeRTOS | Okres | Co robi |
 |---|---|---|
-| Pomiar + FIR | kanał co 200 ms, ramka co 1 s | przełącza kanał multipleksera co 200 ms, czyta ADC1 bezpośrednio (direct read), filtruje próbki FIR 40. rzędu, odrzuca wadliwe |
+| Pomiar + FIR | kanał co 200 ms, ramka co 1 s | przełącza kanał multipleksera co 200 ms, robi serię odczytów ADC1 one-shot (direct read), filtruje ją dolnoprzepustowym FIR (okno Hamminga), przelicza na mV z kalibracją eFuse i wysyła ramkę pomiarową do logiki ładowania |
 | Logika ładowania | 1 s | stan gniazd, wykrywanie ogniw, czas, mAh, SoC, pojemność, zabezpieczenia |
 | Przekaźnik | 100 ms | logika odłączania zasilania: alarm, przewrócenie, polecenie z WWW, próba obecności ogniw |
 | IMU | 100 ms | kąt przechyłu z MPU6050, wykrywanie przewrócenia |
@@ -228,7 +228,8 @@ Wspólnie: testy integracyjne całego toru i harmonogram prac (do ustalenia).
 - [x] `main.cpp` i szkielety wszystkich zadań FreeRTOS
 - [x] Tryb symulacji bez sprzętu (`esp32c3-sim`)
 - [ ] Ustalenie pinów i przypisania kanałów C0–C15 (`src/pins.h`)
-- [ ] Filtr FIR i odrzucanie wadliwych próbek
+- [x] Odczyt ADC i filtr FIR z prototypu przeniesione do `src/measurement_task.cpp`
+- [ ] Długość filtru FIR (raport: rząd 40, prototyp: 5010 współczynników) i odrzucanie wadliwych próbek
 - [ ] Logika odłączania zasilania (wersja wstępna działa)
 - [ ] IMU: odczyt MPU6050, kalibracja i filtrowanie
 - [ ] Strona WWW

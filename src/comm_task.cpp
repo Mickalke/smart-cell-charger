@@ -4,13 +4,26 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include "adc_dsp.h"
 #include "charge_task.h"
+#include "raw_frame.h"
 #include "relay.h"
 
 namespace {
 
 constexpr uint32_t kPeriodMs = 100;
 constexpr uint32_t kPrintEveryMs = 5000;
+
+QueueHandle_t g_raw_queue = nullptr;
+RawFrame g_raw;  // najnowsza kopia surowych próbek; statycznie, bo ma ok. 8 KB
+bool g_have_raw = false;
+
+// Napięcia wszystkich kanałów multipleksera po filtrze FIR, w mV.
+void print_channels(const RawFrame& raw) {
+  Serial.print("kanały [mV]:");
+  for (int ch = 0; ch < kRawChannels; ++ch) Serial.printf(" %.0f", adc_channel_mv(raw, ch));
+  Serial.println();
+}
 
 void print_summary(const charge::ChargerSummary& s) {
   Serial.printf("\nogniwa: %d, ładuje: %d, alarm: %s, przekaźnik: %s\n", s.cells_present, s.cells_charging,
@@ -34,7 +47,7 @@ void handle_command(String line) {
 }
 
 // TODO: strona WWW: dane 8 gniazd na żywo, wyłączenie ładowania, kasowanie błędu.
-// TODO: MQTT: wysyłanie wyników na serwer.
+// TODO: MQTT: wysyłanie wyników na serwer; surowe próbki są w g_raw (kopia z kolejki).
 // Dane: charge_get_summary(); polecenia: relay_set_user_off(), charge_request_error_reset().
 void comm_task(void*) {
   uint32_t last_print = 0;
@@ -43,15 +56,20 @@ void comm_task(void*) {
   for (;;) {
     vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kPeriodMs));
     if (Serial.available()) handle_command(Serial.readStringUntil('\n'));
+    if (g_raw_queue != nullptr && xQueueReceive(g_raw_queue, &g_raw, 0) == pdTRUE) g_have_raw = true;
 
     const uint32_t now = millis();
     if (now - last_print >= kPrintEveryMs) {
       last_print = now;
       print_summary(charge_get_summary());
+      if (g_have_raw) print_channels(g_raw);
     }
   }
 }
 
 }  // namespace
 
-void comm_task_start() { xTaskCreate(comm_task, "comm", 6144, nullptr, 1, nullptr); }
+void comm_task_start(QueueHandle_t raw_queue) {
+  g_raw_queue = raw_queue;
+  xTaskCreate(comm_task, "comm", 6144, nullptr, 1, nullptr);
+}

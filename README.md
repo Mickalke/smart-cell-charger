@@ -92,11 +92,13 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 
 | Zadanie FreeRTOS | Okres | Co robi |
 |---|---|---|
-| Pomiar + FIR | kanał co 200 ms, ramka co 1 s | przełącza kanał multipleksera co 200 ms, robi serię odczytów ADC1 one-shot (direct read), filtruje ją dolnoprzepustowym FIR (okno Hamminga), przelicza na mV z kalibracją eFuse i wysyła ramkę pomiarową do logiki ładowania |
+| Pomiar | kanał co 200 ms, kopia co 1 s | tylko odczyt: przełącza kanał multipleksera co 200 ms, zbiera serię 256 surowych odczytów ADC1 one-shot (direct read) i co 1 s wysyła kopię bufora wszystkich kanałów do kolejki każdego zadania, które jej potrzebuje |
 | Logika ładowania | 1 s | stan gniazd, wykrywanie ogniw, czas, mAh, SoC, pojemność, zabezpieczenia |
 | Przekaźnik | 100 ms | logika odłączania zasilania: alarm, przewrócenie, polecenie z WWW, próba obecności ogniw |
 | IMU | 100 ms | kąt przechyłu z MPU6050, wykrywanie przewrócenia |
 | Komunikacja | 100 ms | strona WWW, MQTT, polecenia od użytkownika |
+
+**Surowe próbki zamiast gotowych wyników (gałąź `surowe-probki`).** Zadanie pomiarowe niczego nie liczy: każde zadanie dostaje przez własną kolejkę kopię surowych próbek (`src/raw_frame.h`, ok. 8 KB) i samo liczy, czego potrzebuje. Wspólne obliczenia są w `src/adc_dsp.*`: filtr FIR rzędu 40 (okno Hamminga) i przeliczenie na mV z kalibracją eFuse. Logika ładowania zamienia je na napięcie i prąd gniazd, a komunikacja ma kopię do MQTT. Tryb symulacji działa jak wcześniej, z gotowymi ramkami.
 
 Zadania wymieniają dane przez kolejkę (ramka pomiarowa) i mutex (wyniki logiki ładowania). Ramka zawiera ostatnie wartości wszystkich kanałów; gniazdo, którego kanały zmierzono przed przełączeniem przekaźnika, jest oznaczone jako nieważne do następnego pomiaru.
 

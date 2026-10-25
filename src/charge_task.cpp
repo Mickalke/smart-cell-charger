@@ -7,7 +7,10 @@
 #include <atomic>
 #include <cstdio>
 
+#include "adc_dsp.h"
 #include "charge_manager.h"
+#include "pins.h"
+#include "raw_frame.h"
 #include "simulated_cells.h"
 
 namespace {
@@ -21,6 +24,24 @@ charge::ChargeManager g_manager;
 charge::ChargerSummary g_summary;
 SemaphoreHandle_t g_summary_mutex = nullptr;
 QueueHandle_t g_mailbox = nullptr;
+QueueHandle_t g_raw_queue = nullptr;
+RawFrame g_raw;  // kopia z kolejki; statycznie, bo ma ok. 8 KB
+
+constexpr float kVoltageDivider = 2.0f;  // dzielnik 1:2 na napięciu ogniwa
+
+// Surowe próbki → napięcie (V) i prąd (A) każdego gniazda. Gniazdo jest ważne dopiero,
+// gdy oba jego kanały zmierzono po ostatnim przełączeniu przekaźnika.
+void raw_to_measurement(const RawFrame& raw, charge::MeasurementFrame& out) {
+  out.timestamp_ms = raw.timestamp_ms;
+  out.chargers_powered = raw.chargers_powered;
+  for (int s = 0; s < charge::kSlotCount; ++s) {
+    const int vch = kVoltageChannel[s], ich = kCurrentChannel[s];
+    charge::SlotSample& slot = out.slot[s];
+    slot.voltage_v = adc_channel_mv(raw, vch) / 1000.0f * kVoltageDivider;
+    slot.current_a = charge::prog_voltage_to_current(adc_channel_mv(raw, ich) / 1000.0f, g_manager.config());
+    slot.valid = raw_channel_fresh(raw, vch) && raw_channel_fresh(raw, ich);
+  }
+}
 std::atomic<uint32_t> g_reset_mask{0};
 
 void slot_key(int slot, char* key, size_t len) { snprintf(key, len, "slot%d", slot); }
@@ -70,7 +91,12 @@ void charge_task(void*) {
     }
 
     charge::MeasurementFrame frame;
-    if (xQueueReceive(g_mailbox, &frame, 0) == pdTRUE) g_manager.update(frame);
+    if (g_raw_queue != nullptr && xQueueReceive(g_raw_queue, &g_raw, 0) == pdTRUE) {
+      raw_to_measurement(g_raw, frame);
+      g_manager.update(frame);
+    } else if (g_mailbox != nullptr && xQueueReceive(g_mailbox, &frame, 0) == pdTRUE) {
+      g_manager.update(frame);
+    }
 
     const charge::ChargerSummary summary = g_manager.summary();
     xSemaphoreTake(g_summary_mutex, portMAX_DELAY);
@@ -89,8 +115,10 @@ void charge_task(void*) {
 
 }  // namespace
 
-void charge_task_start(QueueHandle_t measurement_mailbox, const charge::ChargeConfig& cfg) {
+void charge_task_start(QueueHandle_t raw_queue, QueueHandle_t measurement_mailbox,
+                       const charge::ChargeConfig& cfg) {
   g_manager.set_config(cfg);
+  g_raw_queue = raw_queue;
   g_mailbox = measurement_mailbox;
   g_summary_mutex = xSemaphoreCreateMutex();
   xTaskCreate(charge_task, "charge", 4096, nullptr, 2, nullptr);

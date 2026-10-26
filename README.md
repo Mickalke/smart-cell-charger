@@ -11,7 +11,7 @@
 
 Ładowarka 8 ogniw Li-ion 18650 zbudowana z gotowych modułów TP4056 i sterowana przez ESP32-C3. W każdym gnieździe mierzy napięcie ogniwa i prąd ładowania, rozpoznaje fazę ładowania i pokazuje dane na żywo na stronie WWW hostowanej na mikrokontrolerze.
 
-Projekt zespołowy z przedmiotu ZZUM, AGH.
+Projekt zespołowy z przedmiotu ZZUM, AGH. Krótki opis pomysłu: [docs/opis-projektu.md](docs/opis-projektu.md) ([PDF](docs/opis-projektu.pdf)).
 
 > [!WARNING]
 > Ogniwa Li-ion przy złym ładowaniu mogą się zapalić. Nie zostawiaj ładowarki bez nadzoru, nie ładuj ogniw uszkodzonych ani spuchniętych i nie omijaj zabezpieczeń sprzętowych (DW01).
@@ -131,6 +131,7 @@ Szczegóły (wszystkie stany, sposób liczenia SoC, czasu i pojemności, ogranic
 .
 ├── .github/CODEOWNERS     kto przegląda zmiany w której części kodu
 ├── docs/
+│   ├── opis-projektu.*    krótki opis pomysłu projektowego (MD i PDF, 1 strona)
 │   ├── img/               grafiki do README
 │   └── raporty/           raporty z zajęć (PDF)
 ├── lib/

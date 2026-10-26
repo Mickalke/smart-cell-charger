@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="t d">
   <title id="t">Schemat blokowy – połączenia</title>
-  <desc id="d">Zasilacz 5 V przez bezpiecznik i przekaźnik zasila 8 modułów TP4056. Napięcie ogniwa przez dzielnik 1:2 i napięcie pinu PROG przez rezystor 10 kΩ trafiają do multipleksera CD74HC4067, a z niego do ADC1 ESP32-C3. ESP32-C3 steruje adresem multipleksera przez konwertery na tranzystorach N-MOSFET, przekaźnikiem, czyta MPU6050 po I²C i udostępnia dane przez Wi-Fi.</desc>
+  <desc id="d">Zasilacz 5 V przez przekaźnik zasila 8 modułów TP4056. Napięcie ogniwa przez dzielnik 1:2 i napięcie pinu PROG przez rezystor 10 kΩ trafiają do multipleksera CD74HC4067, a z niego do ADC1 ESP32-C3. ESP32-C3 steruje adresem multipleksera przez konwertery na tranzystorach N-MOSFET, przekaźnikiem, czyta MPU6050 po I²C i udostępnia dane przez Wi-Fi.</desc>
   <defs>
     <style>
       svg { --bg:#ffffff; --card:#f6f8fa; --box:#ffffff; --border:#d0d7de; --fg:#1f2328; --muted:#59636e;
@@ -44,16 +44,11 @@
   <text x="150" y="123" class="h">Zasilacz 5 V</text>
   <text x="150" y="143" class="s">min. 10 A</text>
 
-  <rect class="box" x="320" y="96" width="200" height="64" rx="8"/>
-  <text x="420" y="123" class="h">Bezpiecznik ~10 A</text>
-  <text x="420" y="143" class="s">z oprawką</text>
-
   <rect class="box" x="580" y="96" width="280" height="64" rx="8"/>
   <text x="720" y="123" class="h">Moduł przekaźnika 5 V</text>
   <text x="720" y="143" class="s">styki &gt; 10 A, domyślnie rozwarty</text>
 
-  <path class="w w-red" d="M260 128 H318" marker-end="url(#a-red)"/>
-  <path class="w w-red" d="M520 128 H578" marker-end="url(#a-red)"/>
+  <path class="w w-red" d="M260 128 H578" marker-end="url(#a-red)"/>
 
   <!-- 5 V stałe (przed przekaźnikiem) -->
   <path class="w w-orange" d="M550 128 V74 H1250 V420 H1202" marker-end="url(#a-orange)"/>

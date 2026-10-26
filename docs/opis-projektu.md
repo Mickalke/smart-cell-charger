@@ -1,6 +1,9 @@
 # Inteligentna ładowarka do ogniw 18650
 
-Michał Floras, Grzegorz Kapusta, Mateusz Szwaja · ZZUM, AGH
+**Przedmiot:** Zaawansowane zastosowania układów mikroprocesorowych (ZZUM)\
+**Uczelnia:** AGH, Wydział Elektrotechniki, Automatyki, Informatyki i Inżynierii Biomedycznej\
+**Kierunek:** Automatyka i Robotyka, specjalność Komputerowe Systemy Sterowania\
+**Zespół:** Michał Floras (416187), Grzegorz Kapusta (415062), Mateusz Szwaja (414755)
 
 ## Cel projektu
 

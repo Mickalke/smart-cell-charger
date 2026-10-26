@@ -14,7 +14,7 @@
 Projekt zespołowy z przedmiotu ZZUM, AGH.
 
 > [!WARNING]
-> Ogniwa Li-ion przy złym ładowaniu mogą się zapalić. Nie zostawiaj ładowarki bez nadzoru, nie ładuj ogniw uszkodzonych ani spuchniętych i nie omijaj zabezpieczeń sprzętowych (DW01, bezpiecznik).
+> Ogniwa Li-ion przy złym ładowaniu mogą się zapalić. Nie zostawiaj ładowarki bez nadzoru, nie ładuj ogniw uszkodzonych ani spuchniętych i nie omijaj zabezpieczeń sprzętowych (DW01).
 
 ## Spis treści
 
@@ -72,7 +72,6 @@ Tor sygnału: TP4056 → dzielniki (tylko napięcie) → multiplekser 16:1 → A
 | Moduł przekaźnika 5 V, styki > 10 A | 1 | odcięcie zasilania modułów |
 | Moduł IMU MPU6050 (GY-521) | 1 | wykrywanie przechylenia |
 | Zasilacz 5 V, min. 10 A | 1 | zasilanie ładowarek i elektroniki |
-| Bezpiecznik ok. 10 A z oprawką | 1 | zabezpieczenie wejścia zasilania |
 | Płytka uniwersalna, przewody, złącza | – | montaż |
 
 ### Pomiar

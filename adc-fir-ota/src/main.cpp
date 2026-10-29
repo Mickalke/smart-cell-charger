@@ -1,8 +1,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "freertos/semphr.h"
-#include "freertos/timers.h"
+#include "esp_adc_cal.h"
 
 #include "secrets.h"
 #include "config.h"
@@ -11,73 +10,40 @@
 #include <ArduinoOTA.h>
 
 
-//#include "EspMQTTClient.h"
-
-
-
-
 //Bufor w RAM na surowe próbki z wszystkich kanałów (surowe wartości ADC 0-4095)
 static uint16_t probki_adc[ile_kanalow][ile_probek];
+//Format stałoprzecinkowy Q16.16: wartość [mV] = probki_mv_q16 / 2^Q_BITY
+constexpr int Q_BITY = 16;
+//Bufor w RAM na próbki przeliczone na mV w formacie Q16.16
+static int32_t probki_mv_q16[ile_kanalow][ile_probek];
 
 //Ustawienia sprzętowe ADC
 const adc_atten_t adc_tlumienie = ADC_ATTEN_DB_12; //(dawniej ADC_ATTEN_DB_11) //Tłumienie: mniejsze = dokładniej, ale węższy zakres
 esp_adc_cal_characteristics_t adc_kalibracja;     //Charakterystyka z kalibracji zapisanej w eFuse
 
-//Priorytet tasków wykonujących odczyt ADC - najwyższy dozwolony w FreeRTOS
+//Priorytet taska wykonującego odczyt ADC - najwyższy dozwolony w FreeRTOS
 const UBaseType_t priorytet_odczytu = configMAX_PRIORITIES - 1;
-//Mutex chroniący multiplexer i bufor próbek (odczyt wywoływany z dwóch tasków)
-SemaphoreHandle_t adc_mutex = NULL;
-
 
 
 //Czasy [ms]
 uint32_t czas_ustalenia_kanalu = 50;   //Odczekanie po przełączeniu kanału multiplexera
-uint32_t czas_wylaczenia_ladowarek = 50; //Odczekanie na wyłączenie ładowarek przed pomiarem akumulatorów
-uint32_t okres_odczytu = 2000;          //Okres timera wyzwalającego odczyt ADC
+uint32_t okres_odczytu = 2000;         //Okres odczytu ADC
 uint32_t okres_ota = 150;              //Okres obsługi OTA
 uint32_t czas_reconnect_wifi = 5000;   //Odstęp między próbami ponownego połączenia z WiFi
 
 
 //Handlery tasków
 TaskHandle_t odczyt = NULL;
-TaskHandle_t volt = NULL;
-TaskHandle_t amper = NULL;
-TaskHandle_t battery = NULL;
-
-//Handeler kolejki
-QueueHandle_t queue12 = NULL;
-QueueHandle_t queue23 = NULL;
-
-//Hendler ota
 TaskHandle_t xOTAUpdateTaskHandle = NULL;
-
-
-//Handler timera
-TimerHandle_t myTimer;
 
 volatile bool reset_stan = LOW;
 
-
-
-//Tematy
-// #define TEMAT_Battery_voltage "charger/napiecie/akumulator"
-
-// Tworzenie obiektu do obsługi mqtt
-// EspMQTTClient client(
-//   WIFI_name,
-//   WIFI_pass,
-//   IP,
-//   USER_NAME,
-//   USER_PASS,
-//   "TestClient1",
-//    1883
-// );
 uint32_t ReconnetTime = 0;
 uint32_t Now_time = 0;
 
 void vOtaTask(void* pvParameters) {
     for(;;) {
-        
+
         if((WiFi.status() != WL_CONNECTED)){
             Now_time = millis();
             if(Now_time - ReconnetTime >= czas_reconnect_wifi){
@@ -90,29 +56,16 @@ void vOtaTask(void* pvParameters) {
     }
 }
 
-
-void TimerCallback(TimerHandle_t xTimer)
+//Przeliczenie surowej wartości ADC na mV w Q16.16 z kalibracją eFuse.
+//Prosta kalibracyjna: mV = coeff_a * raw / 2^16 + coeff_b, coeff_a jest już przeskalowany o 2^16,
+//więc bez dzielenia zostaje część ułamkowa (esp_adc_cal_raw_to_voltage ją obcina).
+int32_t adc_raw_na_mv_q16(uint16_t raw)
 {
-    xTaskNotifyGive(odczyt);
+    return (int32_t)(adc_kalibracja.coeff_a * raw + (adc_kalibracja.coeff_b << Q_BITY));
 }
 
-//Przeliczenie uśrednionej (ułamkowej) wartości surowej na mV z kalibracją eFuse.
-//Interpolacja między sąsiednimi kodami ADC zachowuje rozdzielczość uzyskaną z uśredniania.
-float adc_raw_na_mv(float raw)
+void odczyt_adc_raw()
 {
-    if (raw < 0) raw = 0;
-    if (raw > 4095) raw = 4095;
-    uint32_t dol = (uint32_t)raw;
-    uint32_t gora = (dol < 4095) ? dol + 1 : dol;
-    float mv_dol = esp_adc_cal_raw_to_voltage(dol, &adc_kalibracja);
-    float mv_gora = esp_adc_cal_raw_to_voltage(gora, &adc_kalibracja);
-    return mv_dol + (raw - dol) * (mv_gora - mv_dol);
-}
-
-void odczyt_adc_raw(float *dane)
-{
-    xSemaphoreTake(adc_mutex, portMAX_DELAY);
-
     uint32_t ile_pomiarow[ile_kanalow] = {0}; //Liczba wykonanych pomiarów na każdym kanale
     uint32_t suma_pomiarow = 0;
 
@@ -136,25 +89,25 @@ void odczyt_adc_raw(float *dane)
         suma_pomiarow += ile_pomiarow[p_channel];
     }
 
-    // Etap 2: średnia z zapisanych próbek każdego kanału
+    // Etap 2: przeliczenie każdej zapisanej próbki na mV
     for (int k = 0; k < ile_kanalow; k++)
     {
-        float suma = 0;
         for (int n = 0; n < ile_probek; n++)
         {
-            suma += probki_adc[k][n];
+            probki_mv_q16[k][n] = adc_raw_na_mv_q16(probki_adc[k][n]);
         }
-        dane[k] = adc_raw_na_mv(suma / ile_probek);// * dzielnik;
     }
-
-    xSemaphoreGive(adc_mutex);
 
     Serial.printf("Odczytano pomiary z wszystkich kanalow, lacznie wykonano %lu pomiarow\n", suma_pomiarow);
     Serial.println();
 
     for (int i = 0; i < ile_kanalow; i++)
     {
-        Serial.printf("Odczyt z kanalu %d: %.2f (pomiarow: %lu)\n", i, dane[i], ile_pomiarow[i]);
+        //Wypisanie Q16.16 bez floatów: część całkowita i dwa miejsca po przecinku
+        int32_t q = probki_mv_q16[i][ile_probek - 1];
+        int32_t calk = q >> Q_BITY;
+        int32_t ulamek = ((q & ((1 << Q_BITY) - 1)) * 100) >> Q_BITY;
+        Serial.printf("Odczyt z kanalu %d: ostatnia probka %ld.%02ld mV (pomiarow: %lu)\n", i, calk, ulamek, ile_pomiarow[i]);
 
         if (i == ile_kanalow - 1)
         {
@@ -167,123 +120,13 @@ void odczyt_adc_raw(float *dane)
 void odczyt_danych(void *pvParameters){
 
     (void)pvParameters;
-    float tab_odczyt_adc[ile_kanalow] = {0};
-   
-    for(;;){
-
-            ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-            odczyt_adc_raw(tab_odczyt_adc);
-            
-            if(xQueueSend(queue12, tab_odczyt_adc, portMAX_DELAY) != pdPASS){
-                Serial.println("Blad wysylania do kolejki napięć");
-            }
-            else{
-                Serial.println("Wysłano dane do kolejki taska z napięcia \n");
-            }     
-        }
-    }
-
-void pomiar_napiecia(void *paramter){
-    (void)paramter;
-
-
-    size_t roz_tab = (size_t) ile_kanalow / 2;
-    float tab_receive[ile_kanalow];
-    float tab_napiecia[roz_tab];
+    TickType_t ostatnie_wybudzenie = xTaskGetTickCount();
 
     for(;;){
-
-        
-        if(xQueueReceive(queue12, tab_receive,  portMAX_DELAY)==pdPASS){
-
-            for (int i = 0; i < (int)roz_tab; i++){
-
-                    tab_napiecia[i] = tab_receive[1 + i * 2];
-
-                    Serial.printf("Napiecie na ogniwie  %d rowna sie %.2f \n", i+1, tab_napiecia[i]);
-
-                    if (i == (ile_kanalow / 2) - 1){
-                        Serial.print("\n");
-                    }
-                } 
-
-            if (xQueueSend(queue23, tab_receive, portMAX_DELAY) != pdPASS){
-                    Serial.println("Blad wysylania do kolejki nateżeń \n ");
-            }
-            else{
-                Serial.println("Wysyłanie do kolejki nateżeń \n ");
-            } 
-        }
-        else Serial.println("Błąd otrzymanych danych z adc");
-    } 
-
-    
-
-}
-
-void pomiar_natezenia(void *parametr){
-
-    (void) parametr; 
-
-    float tab_receive[size_t(ile_kanalow)];
-    float tab_natezen[size_t(ile_kanalow)/(size_t)2];
-    float sumaryczny_prad = 0;
-
-    for(;;){
-
-        if (xQueueReceive(queue23, tab_receive, portMAX_DELAY) != pdPASS){
-            Serial.println("Blad odbioru danych z kolejki natezen");
-        }
-        else Serial.println("Odebrano dane przesłane z funkcji napięć \n");
-
-        for (int i = 0; i < ile_kanalow/2; i++){
-
-            tab_natezen[i] = tab_receive[i*2];
-
-            Serial.printf("Natezenie na ogniwie  %d rowna sie %.2f \n",i+1, tab_natezen[i]);
-            sumaryczny_prad += tab_natezen[i];
-            if(i == (ile_kanalow/2)-1){
-                Serial.print("\n");
-            } 
-        }
-        Serial.printf("Sumaryczny pobor pradu z wszystkich ogniw wynosi: %.2f mA \n", sumaryczny_prad);
-        Serial.print("\n");
-        sumaryczny_prad = 0;
-
+        odczyt_adc_raw();
+        vTaskDelayUntil(&ostatnie_wybudzenie, pdMS_TO_TICKS(okres_odczytu));
     }
 }
-
-
-void napiecie_battery(void *pvParam){
-    (void)pvParam;
-    
-    float pomiary[ile_kanalow] = {0};
-    float i_batery[ile_kanalow/2] = {0};
-
-
-    for(;;){
-
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        Serial.println("Otrzymano polecenie odczytu napiecia na akumulatorach");
-
-        //reset_stan = false;
-        vTaskDelay(pdMS_TO_TICKS(czas_wylaczenia_ladowarek)); // Czas na wyłączenie w 100% ładowarek
-        odczyt_adc_raw(pomiary);
-
-        for(int i = 0; i < ile_kanalow / 2; i++){
-
-            i_batery[i] = pomiary[1 + i*2];
-            Serial.printf("Napiecie na baterii [%d]: %.2f mV\n", i, i_batery[i]);
-        }
-        //reset_stan = true;
-    }
-}
-
-
-
-
-
-
 
 
 void setup(){
@@ -301,6 +144,11 @@ void setup(){
     analogSetPinAttenuation(ADC_SIG, (adc_attenuation_t)adc_tlumienie);
     esp_adc_cal_value_t zrodlo_kal = esp_adc_cal_characterize(ADC_UNIT_1, adc_tlumienie, ADC_WIDTH_BIT_12, 1100, &adc_kalibracja);
     Serial.printf("Kalibracja ADC: %s\n", zrodlo_kal == ESP_ADC_CAL_VAL_EFUSE_TP ? "eFuse Two Point" : "domyslna (brak eFuse)");
+    //Kontrola: część całkowita Q16.16 musi się zgadzać z wynikiem biblioteki (różnica max 1 mV z zaokrąglenia)
+    for (uint16_t raw = 0; raw <= 4095; raw += 1365){
+        Serial.printf("raw %u: Q16.16 -> %ld mV, esp_adc_cal -> %lu mV\n", raw,
+                      adc_raw_na_mv_q16(raw) >> Q_BITY, esp_adc_cal_raw_to_voltage(raw, &adc_kalibracja));
+    }
 
     IPAddress local_IP(192, 168, 1, 15);
     IPAddress gateway(192, 168, 1, 1);
@@ -310,17 +158,11 @@ void setup(){
     ReconnetTime = millis();
     Serial.print("IP address: ");
     Serial.println(WiFi.localIP());
-    
+
 
     //Metoda od ArduinoOTA do obsługi OTA (Over-the-Air) aktualizacji
     ArduinoOTA.setHostname("Smart_charger");
     ArduinoOTA.begin();
-
-    //Ustawienia do mqtt
-    // client.enableDebuggingMessages();
-    // client.enableHTTPWebUpdater();
-    // client.enableOTA();
-    // client.enableLastWillMessage("TestClient/lastwill", "I am going offline");
 
     //Wyjścia dla S0-S3
     for(int i=0;i<4;i++){
@@ -328,61 +170,11 @@ void setup(){
         Serial.printf("Kanał: %d ustawiony jako Output \n", channel[i]);
     }
 
-    adc_mutex = xSemaphoreCreateMutex();
-
-    //Tworzenie Kolejki
-    queue12 = xQueueCreate(5, sizeof(float) * ile_kanalow);
-    queue23 = xQueueCreate(5, sizeof(float) * ile_kanalow);
-
-    myTimer = xTimerCreate(
-        "Timer1",
-        pdMS_TO_TICKS(okres_odczytu),
-        pdTRUE,
-        NULL,
-        TimerCallback
-    );
-
-    if (myTimer != NULL) {
-    xTimerStart(myTimer, 0);
-}
-
     xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
-    xTaskCreate(odczyt_danych,    "OdczytDanych", 4096, NULL, priorytet_odczytu, &odczyt);
-    xTaskCreate(pomiar_napiecia,  "PomiarNapiecia", 4096, NULL, 2, &volt);
-    xTaskCreate(pomiar_natezenia, "PomiarNatezenia", 4096, NULL, 2, &amper);
-    xTaskCreate(napiecie_battery, "Odczyt napięcie z akumulatorów", 4096, NULL, 3, &battery);
-
-   
+    xTaskCreate(odczyt_danych, "OdczytDanych", 4096, NULL, priorytet_odczytu, &odczyt);
 
 }
-
-//Funckja od ustawienia temtów mqtt
-// void onConnectionEstablished(){
-//   // Subskrypcja tematu od odczytania napięcia na akumulatorach
-//     client.subscribe(TEMAT_Battery_voltage, [](const String & payload) {
-//     Serial.print("Odebrano temat: ");
-//     Serial.println(payload);
-//
-//     if (payload == "1") {
-//       xTaskNotifyGive(battery);
-//     }
-//
-//   });
-//
-//
-//   // Publish a message to "mytopic/test"
-//     client.publish("mytopic/test", "This is a message"); // You can activate the retain flag by setting the third parameter to true
-//
-//   // Execute delayed instructions
-//     client.executeDelayed(5 * 1000, []() {
-//     client.publish("mytopic/wildcardtest/test123", "This is a message sent 5 seconds later");
-//   });
-// }
 
 void loop(){
-
-    // client.loop();
-   //reset(GPIO_reset, reset_stan);
-
 
 }

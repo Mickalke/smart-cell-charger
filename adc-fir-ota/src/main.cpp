@@ -58,8 +58,6 @@ void setup(){
     przekaznik_init();
 
     Serial.begin(115200);
-    pinMode(GPIO_reset,OUTPUT);
-    digitalWrite(GPIO_reset,reset_stan);
 
     IPAddress local_IP(192, 168, 1, 15);
     IPAddress gateway(192, 168, 1, 1);

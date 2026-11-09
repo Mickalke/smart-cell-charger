@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "driver/gpio.h"
 
 #include "config.h"
 #include "imu.h"
@@ -40,6 +41,7 @@ static void przekaznik_task(void *pvParameters){
 
 
 void przekaznik_init(){
+    gpio_set_level((gpio_num_t)PIN_przekaznika, przekaznik_aktywny_wysokim ? 0 : 1);
     pinMode(PIN_przekaznika, OUTPUT);
     ustaw(false);
 }

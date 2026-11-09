@@ -3,6 +3,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 
 #include "config.h"
 
@@ -14,5 +15,6 @@ typedef uint16_t PaczkaProbek[ile_kanalow][ile_probek];
 
 extern TaskHandle_t odczyt;
 extern QueueHandle_t QueueRawData;
+extern SemaphoreHandle_t mutex_adc; //Multiplekser i ADC: odczyt cykliczny albo zrzut, nigdy oba naraz
 
 void odczyt_adc_start();

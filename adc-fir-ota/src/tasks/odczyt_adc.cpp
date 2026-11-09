@@ -12,6 +12,7 @@
 
 //Handlery
 TaskHandle_t odczyt = NULL;
+SemaphoreHandle_t mutex_adc = NULL;
 static TimerHandle_t timer_odczytu = NULL;
 
 //Własna kalibracja: prosta a*kod+b z eFuse + LUT kod -> mV (uint16_t: 4096 x 2 B = 8 KB)
@@ -61,6 +62,7 @@ static void adc_kalibracja_init(){
 //Czyta wszystkie kanały multipleksera i wysyła całą serię do kolejki jako jedną paczkę (mV)
 static void odczyt_adc_raw(){
     static PaczkaProbek paczka; 
+    xSemaphoreTake(mutex_adc, portMAX_DELAY);
     for (uint8_t kanal = 0; kanal < ile_kanalow; kanal++){
         //Wybór kanału na multiplekserze
         digitalWrite(channel[0], (kanal & 0b0001) >> 0);
@@ -81,6 +83,8 @@ static void odczyt_adc_raw(){
             paczka[kanal][i] = (uint16_t)analogReadMilliVolts(ADC_SIG);
         }
     }
+
+    xSemaphoreGive(mutex_adc);
 
     xQueueSend(QueueRawData, paczka, portMAX_DELAY);
 }
@@ -116,6 +120,8 @@ void odczyt_adc_start(){
         pinMode(channel[i], OUTPUT);
         Serial.printf("Kanał: %d ustawiony jako Output \n", channel[i]);
     }
+
+    mutex_adc = xSemaphoreCreateMutex();
 
     //Najpierw task, potem timer - timer nie może budzić taska, który jeszcze nie istnieje
     xTaskCreate(odczyt_danych, "OdczytDanych", 8128, NULL, priorytet_odczytu, &odczyt);

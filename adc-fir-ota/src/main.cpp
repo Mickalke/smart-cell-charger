@@ -9,6 +9,7 @@
 #include "mqtt.h"
 #include "imu.h"
 #include "przekaznik.h"
+#include "konsola.h"
 
 #include <WiFi.h>
 #include <ArduinoOTA.h>
@@ -85,6 +86,7 @@ void setup(){
     odczyt_adc_start();
     imu_start();
     przekaznik_start();
+    konsola_start();
 
 }
 
@@ -92,11 +94,14 @@ void loop(){
 
     // Do usunięcia tylko żeby mieć pogląd w terminalu 
     WynikiFiltru wyniki;
-    if (xQueueReceive(QueueFilteredData, wyniki, portMAX_DELAY) == pdTRUE) {
+    if (xQueueReceive(QueueFilteredData, &wyniki, portMAX_DELAY) == pdTRUE) {
+        if (!logi_wlaczone) return; //Wyciszone na czas zrzutu
         for (int k = 0; k < ile_kanalow; k++) {
-            Serial.printf("Kanal %2d (%s): %.3f mV\n", k,
+            Serial.printf("Kanal %2d (%s): %9.3f mV  odch=%7.2f  p2p=%7.1f mV%s\n", k,
                           k < kanal_pradu_0 ? "ogniwo" : "prad  ",
-                          wyniki[k] / (float)Q_ONE);
+                          wyniki.mv[k] / (float)Q_ONE,
+                          wyniki.odchylenie[k], wyniki.miedzyszczytowa[k],
+                          (k < kanal_pradu_0 && wyniki.brak_ogniwa[k]) ? "  [BRAK OGNIWA]" : "");
         }
         Serial.println();
     }

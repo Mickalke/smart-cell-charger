@@ -6,6 +6,7 @@
 
 #include "config.h"
 #include "imu.h"
+#include "konsola.h"
 
 
 TaskHandle_t imu = NULL;
@@ -191,7 +192,7 @@ static void imu_task(void *pvParameters){
             Serial.println("IMU: ladowarka znow stoi prosto");
         }
 
-        if (okres_logu_imu && teraz - ostatni_log >= okres_logu_imu){
+        if (okres_logu_imu && logi_wlaczone && teraz - ostatni_log >= okres_logu_imu){
             ostatni_log = teraz;
             Serial.printf("IMU: a=[%.2f %.2f %.2f] g  g=[%.1f %.1f %.1f] st/s  roll=%.1f pitch=%.1f przechyl=%.1f st  T=%.1f C\n",
                           d.ax, d.ay, d.az, d.gx, d.gy, d.gz, d.roll, d.pitch, d.przechyl, d.temperatura);

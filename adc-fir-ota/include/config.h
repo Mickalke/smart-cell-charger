@@ -43,6 +43,17 @@ constexpr Dzielnik dzielniki[ile_ogniw] = {
 
 
 
+//Wykrywanie braku ogniwa: pusty koszyk TP4056 oscyluje, ogniwo daje stałe napięcie
+//Kryterium: odchylenie standardowe surowych próbek kanału napięcia (w mV po dzielniku, czyli na ogniwie)
+constexpr float domyslny_prog_odchylenia = 0.0f; //[mV] 0 = wykrywanie wyłączone; ustawić po pomiarach (komenda "prog")
+constexpr int ile_pomiarow_brak = 3;             //Tyle pomiarów z rzędu ponad progiem -> brak ogniwa (0 mV)
+constexpr int ile_pomiarow_jest = 3;             //Tyle pomiarów z rzędu poniżej progu -> ogniwo jest
+
+//Zrzut surowych próbek do analizy widma (komenda "zrzut")
+constexpr int max_probek_zrzutu = 8192;          //Bufor uint16_t: 16 KB
+constexpr UBaseType_t priorytet_konsoli = 2;
+
+
 //Odczyt ADC
 constexpr uint32_t czas_ustalenia_kanalu = 70;   //Odczekanie po przełączeniu kanału multiplexera
 constexpr uint32_t okres_odczytu = 1000;         //Okres timera wyzwalającego odczyt ADC

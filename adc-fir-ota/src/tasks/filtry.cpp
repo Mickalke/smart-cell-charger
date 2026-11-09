@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <algorithm>
+#include <math.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -11,6 +12,7 @@
 
 TaskHandle_t filtr = NULL;
 std::atomic<Filtr> rodzaj_filtru{domyslny_filtr};
+std::atomic<float> prog_odchylenia{domyslny_prog_odchylenia};
 
 
 
@@ -76,6 +78,25 @@ static int32_t filtruj(const uint16_t *probki, Filtr typ){
 }
 
 
+//Odchylenie standardowe i wartość międzyszczytowa surowych próbek (bez próbek po przełączeniu kanału)
+//Odchylenie to pierwiastek z energii widma bez składowej stałej (Parseval), więc mierzy "ile jest zmiennego"
+static void statystyki(const uint16_t *probki, float &odchylenie, float &p2p){
+    constexpr int n = ile_probek - ile_probek_bledu;
+    int64_t s = 0, ss = 0;
+    uint16_t mn = 0xFFFF, mx = 0;
+    for (int i = ile_probek_bledu; i < ile_probek; i++){
+        int32_t x = probki[i];
+        s += x;
+        ss += x * x;
+        if (probki[i] < mn) mn = probki[i];
+        if (probki[i] > mx) mx = probki[i];
+    }
+    int64_t licznik = n * ss - s * s; //n^2 * wariancja
+    odchylenie = licznik > 0 ? sqrtf((float)licznik) / n : 0.0f;
+    p2p = mx - mn;
+}
+
+
 constexpr int DZIELNIK_FRAC = 8;
 static int32_t oblicz_dzielnik(uint32_t r_gora, uint32_t r_dol){
     return (int32_t)((((uint64_t)(r_gora + r_dol) << DZIELNIK_FRAC) + r_dol / 2) / r_dol);
@@ -87,6 +108,8 @@ void filtr_fir(void *pvParameters){
     (void)pvParameters;
     static PaczkaProbek paczka;
     static WynikiFiltru wyniki;
+    static bool brak[ile_ogniw] = {};
+    static int licznik[ile_ogniw] = {};
 
     static int32_t dzielnik[ile_ogniw];
     for (int i = 0; i < ile_ogniw; i++){
@@ -99,15 +122,42 @@ void filtr_fir(void *pvParameters){
 
         Filtr typ = rodzaj_filtru.load();
 
+        const float prog = prog_odchylenia.load();
+
         for (int kanal = 0; kanal < kanal_pradu_0; kanal++){
             int32_t u = filtruj(paczka[kanal], typ);
-            wyniki[kanal] = (u * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
+            wyniki.mv[kanal] = (u * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
+
+            float odch, p2p;
+            statystyki(paczka[kanal], odch, p2p);
+            const float skala = dzielnik[kanal] / (float)(1 << DZIELNIK_FRAC);
+            wyniki.odchylenie[kanal] = odch * skala;
+            wyniki.miedzyszczytowa[kanal] = p2p * skala;
+
+            //Histereza: stan zmienia się dopiero po kilku pomiarach z rzędu
+            if (prog <= 0.0f){
+                brak[kanal] = false;
+                licznik[kanal] = 0;
+            } else {
+                const bool ponad = wyniki.odchylenie[kanal] > prog;
+                if (ponad != brak[kanal]){
+                    if (++licznik[kanal] >= (ponad ? ile_pomiarow_brak : ile_pomiarow_jest)){
+                        brak[kanal] = ponad;
+                        licznik[kanal] = 0;
+                    }
+                } else {
+                    licznik[kanal] = 0;
+                }
+            }
+            wyniki.brak_ogniwa[kanal] = brak[kanal];
+            if (brak[kanal]) wyniki.mv[kanal] = 0;
         }
         for (int kanal = kanal_pradu_0; kanal < ile_kanalow; kanal++){
-            wyniki[kanal] = filtruj(paczka[kanal], typ);
+            wyniki.mv[kanal] = filtruj(paczka[kanal], typ);
+            statystyki(paczka[kanal], wyniki.odchylenie[kanal], wyniki.miedzyszczytowa[kanal]);
         }
 
-        xQueueSend(QueueFilteredData, wyniki, 0);
+        xQueueSend(QueueFilteredData, &wyniki, 0);
     }
 }
 

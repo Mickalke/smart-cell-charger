@@ -13,6 +13,13 @@ extern std::atomic<Filtr> rodzaj_filtru;
 
 //Ile współczynników w filtrze FIR
 constexpr int FIR_N = 51;
-typedef int32_t WynikiFiltru[ile_kanalow];
+struct WynikiFiltru {
+    int32_t mv[ile_kanalow];          //Wynik filtru, mV w Q8 (napięcia już po dzielniku)
+    float odchylenie[ile_kanalow];    //Odchylenie standardowe surowych próbek [mV] (napięcia po dzielniku)
+    float miedzyszczytowa[ile_kanalow]; //Max - min surowych próbek [mV] (napięcia po dzielniku)
+    bool brak_ogniwa[ile_ogniw];      //true -> mv ustawione na 0
+};
+
+extern std::atomic<float> prog_odchylenia; //[mV], 0 = wykrywanie braku ogniwa wyłączone
 
 void filtr_fir(void *pvParameters);

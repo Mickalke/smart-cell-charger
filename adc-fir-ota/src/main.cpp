@@ -7,6 +7,8 @@
 #include "odczyt_adc.h"
 #include "filtry.h"
 #include "mqtt.h"
+#include "imu.h"
+#include "przekaznik.h"
 
 #include <WiFi.h>
 #include <ArduinoOTA.h>
@@ -52,6 +54,9 @@ void vOtaTask(void* pvParameters) {
 void setup(){
 
 
+    //Przekaźnik rozwarty zanim cokolwiek innego wystartuje
+    przekaznik_init();
+
     Serial.begin(115200);
     pinMode(GPIO_reset,OUTPUT);
     digitalWrite(GPIO_reset,reset_stan);
@@ -80,6 +85,8 @@ void setup(){
     xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
     xTaskCreate(filtr_fir, "FiltrFIR", 4096, NULL, priorytet_filtru, &filtr);
     odczyt_adc_start();
+    imu_start();
+    przekaznik_start();
 
 }
 

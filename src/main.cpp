@@ -6,6 +6,7 @@
 #include "measurement_task.h"
 #include "relay.h"
 #include "simulated_cells.h"
+#include "server_task.h"
 
 void setup() {
   Serial.begin(115200);

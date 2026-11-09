@@ -17,7 +17,7 @@ constexpr int kanal_pradu_0 = ile_ogniw; //Pierwszy kanał z prądem ładowania
 //FIR
 constexpr int ile_probek_bledu = 50; //Pierwsze pomiary po przełączeniu kanału pomijane przez filtr
 enum class Filtr { FIR, SREDNIA, MEDIANA };
-constexpr Filtr rodzaj_filtru = Filtr::FIR;
+constexpr Filtr domyslny_filtr = Filtr::FIR;
 
 
 //U_ogniwa = U_adc * (r_gora + r_dol) / r_dol

@@ -6,6 +6,7 @@
 #include "secrets.h"
 #include "config.h"
 #include "odczyt_adc.h"
+#include "filtry.h"
 #include "mqtt.h"
 
 
@@ -30,6 +31,21 @@ void onConnectionEstablished(){
     Serial.print("Odebrano temat: ");
     Serial.println(payload);
     if (payload == "1") xTaskNotifyGive(odczyt);
+});
+
+    client.subscribe(TEMAT_Typ_filtra, [](const String & payload) {
+    String typ = payload;
+    typ.trim();
+    typ.toLowerCase();
+
+    if (typ == "fir" || typ == "0") rodzaj_filtru = Filtr::FIR;
+    else if (typ == "srednia" || typ == "1") rodzaj_filtru = Filtr::SREDNIA;
+    else if (typ == "mediana" || typ == "2") rodzaj_filtru = Filtr::MEDIANA;
+    else {
+        Serial.printf("Nieznany typ filtra: %s\n", payload.c_str());
+        return;
+    }
+    Serial.printf("Ustawiono filtr: %s\n", typ.c_str());
 });
 
     //client.publish("mytopic/test", "This is a message"); // You can activate the retain flag by setting the third parameter to true

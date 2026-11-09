@@ -10,6 +10,7 @@
 
 
 TaskHandle_t filtr = NULL;
+std::atomic<Filtr> rodzaj_filtru{domyslny_filtr};
 
 
 
@@ -68,9 +69,9 @@ static int32_t oblicz_mediane(const uint16_t *probki){
 }
 
 
-static int32_t filtruj(const uint16_t *probki){
-    if (rodzaj_filtru == Filtr::SREDNIA) return oblicz_srednia(probki);
-    if (rodzaj_filtru == Filtr::MEDIANA) return oblicz_mediane(probki);
+static int32_t filtruj(const uint16_t *probki, Filtr typ){
+    if (typ == Filtr::SREDNIA) return oblicz_srednia(probki);
+    if (typ == Filtr::MEDIANA) return oblicz_mediane(probki);
     return oblicz_fir(probki);
 }
 
@@ -96,12 +97,14 @@ void filtr_fir(void *pvParameters){
 
         if (xQueueReceive(QueueRawData, paczka, portMAX_DELAY) != pdTRUE) continue;
 
+        Filtr typ = rodzaj_filtru.load();
+
         for (int kanal = 0; kanal < kanal_pradu_0; kanal++){
-            int32_t u = filtruj(paczka[kanal]);
+            int32_t u = filtruj(paczka[kanal], typ);
             wyniki[kanal] = (u * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
         }
         for (int kanal = kanal_pradu_0; kanal < ile_kanalow; kanal++){
-            wyniki[kanal] = filtruj(paczka[kanal]);
+            wyniki[kanal] = filtruj(paczka[kanal], typ);
         }
 
         xQueueSend(QueueFilteredData, wyniki, 0);

@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <algorithm>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -41,6 +42,39 @@ static int32_t oblicz_fir(const uint16_t *probki){
 }
 
 
+static int32_t oblicz_srednia(const uint16_t *probki){
+    constexpr int n = ile_probek - ile_probek_bledu;
+    uint64_t suma = 0;
+    for (int i = ile_probek_bledu; i < ile_probek; i++){
+        suma = suma + probki[i];
+    }
+    return (int32_t)(((suma << Q_FRAC) + n / 2) / n);
+}
+
+
+static int32_t oblicz_mediane(const uint16_t *probki){
+    constexpr int n = ile_probek - ile_probek_bledu;
+    uint16_t kopia[n];
+    memcpy(kopia, probki + ile_probek_bledu, sizeof(kopia));
+
+    uint16_t *srodek = kopia + n / 2;
+    std::nth_element(kopia, srodek, kopia + n);
+    int32_t gorna = *srodek;
+
+    if (n % 2) return gorna << Q_FRAC;
+
+    int32_t dolna = *std::max_element(kopia, srodek);
+    return ((dolna + gorna) << Q_FRAC) / 2;
+}
+
+
+static int32_t filtruj(const uint16_t *probki){
+    if (rodzaj_filtru == Filtr::SREDNIA) return oblicz_srednia(probki);
+    if (rodzaj_filtru == Filtr::MEDIANA) return oblicz_mediane(probki);
+    return oblicz_fir(probki);
+}
+
+
 constexpr int DZIELNIK_FRAC = 8;
 static int32_t oblicz_dzielnik(uint32_t r_gora, uint32_t r_dol){
     return (int32_t)((((uint64_t)(r_gora + r_dol) << DZIELNIK_FRAC) + r_dol / 2) / r_dol);
@@ -63,11 +97,11 @@ void filtr_fir(void *pvParameters){
         if (xQueueReceive(QueueRawData, paczka, portMAX_DELAY) != pdTRUE) continue;
 
         for (int kanal = 0; kanal < kanal_pradu_0; kanal++){
-            int32_t fir = oblicz_fir(paczka[kanal]);
-            wyniki[kanal] = (fir * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
+            int32_t u = filtruj(paczka[kanal]);
+            wyniki[kanal] = (u * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
         }
         for (int kanal = kanal_pradu_0; kanal < ile_kanalow; kanal++){
-            wyniki[kanal] = oblicz_fir(paczka[kanal]);
+            wyniki[kanal] = filtruj(paczka[kanal]);
         }
 
         xQueueSend(QueueFilteredData, wyniki, 0);

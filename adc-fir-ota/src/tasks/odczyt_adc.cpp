@@ -73,8 +73,8 @@ static void odczyt_adc_raw(){
 
         //analogRead() -> kod ADC -> mV z LUT
         for (int i = 0; i < ile_probek; i++) {
-            uint16_t kod = analogRead(ADC_SIG);
-            if (kod > ADC_MAX) kod = ADC_MAX;
+            //uint16_t kod = analogRead(ADC_SIG);
+            //if (kod > ADC_MAX) kod = ADC_MAX;
             //paczka[kanal][i] = adc_lut_mv[kod];
 
 

@@ -76,15 +76,15 @@ static void odczyt_adc_raw(){
         for (int i = 0; i < ile_probek; i++) {
             uint16_t kod = analogRead(ADC_SIG);
             if (kod > ADC_MAX) kod = ADC_MAX;
-            //paczka.probki[kanal][i] = adc_lut_mv[kod];
+            //paczka[kanal][i] = adc_lut_mv[kod];
 
 
-            paczka.probki[kanal][i] = (uint16_t)analogReadMilliVolts(ADC_SIG);
+            paczka[kanal][i] = (uint16_t)analogReadMilliVolts(ADC_SIG);
         }
     }
 
     //Komplet kanałów -> jedna paczka do filtru
-    xQueueSend(QueueRawData, &paczka, portMAX_DELAY);
+    xQueueSend(QueueRawData, paczka, portMAX_DELAY);
 }
 
 static void odczyt_danych(void *pvParameters){

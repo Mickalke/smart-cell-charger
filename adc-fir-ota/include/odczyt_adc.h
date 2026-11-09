@@ -13,11 +13,9 @@ constexpr int Q_FRAC = 8;
 constexpr int32_t Q_ONE = 1 << Q_FRAC;
 
 //Jedna paczka w kolejce QueueRawData: cała seria - wszystkie próbki ze wszystkich kanałów naraz
-//probki[numer kanału][numer próbki], napięcie [mV] całkowite (0..~3300 mieści się w uint16_t)
+//paczka[numer kanału][numer próbki], napięcie [mV] całkowite (0..~3300 mieści się w uint16_t)
 //16 x 150 x 2 B = 4.8 KB (z int32_t w Q8 było 9.6 KB)
-struct PaczkaProbek {
-    uint16_t probki[ile_kanalow][ile_probek];
-};
+typedef uint16_t PaczkaProbek[ile_kanalow][ile_probek];
 
 //Handler taska odczytu - można go obudzić xTaskNotifyGive(odczyt), np. z MQTT
 extern TaskHandle_t odczyt;

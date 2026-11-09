@@ -28,47 +28,22 @@ static const int16_t fir_wsp[FIR_N] = {
 
 //Próbki w całych mV, wynik w mV Q8
 static int32_t oblicz_fir(const uint16_t *probki){
-    int64_t suma_wyjsc = 0;
-    int ile_wyjsc = 0;
+    constexpr int n = ile_probek - 1;
 
-    for (int n = ile_probek_bledu + FIR_N - 1; n < ile_probek; n++){
-
-        //mV (Q0) * współczynnik (Q15) -> Q15; int64, bo dla pełnego zakresu uint16_t suma przekracza int32
-        int64_t y = 0;
-        for (int k = 0; k < FIR_N; k++){
-            y = y + (int32_t)fir_wsp[k] * probki[n - k];
-        }
-        suma_wyjsc = suma_wyjsc + y;
-        ile_wyjsc++;
+    //mV (Q0) * współczynnik (Q15) -> Q15; int64, bo dla pełnego zakresu uint16_t suma przekracza int32
+    int64_t y = 0;
+    for (int k = 0; k < FIR_N; k++){
+        y = y + (int32_t)fir_wsp[k] * probki[n - k];
     }
 
-    //Q15 -> Q8 (dzielenie przez 2^(15-8)) i średnia z wyjść, z zaokrągleniem
-    int64_t dzielnik = (int64_t)ile_wyjsc << (FIR_FRAC - Q_FRAC);
-    return (int32_t)((suma_wyjsc + dzielnik / 2) / dzielnik);
+    constexpr int przesuniecie = FIR_FRAC - Q_FRAC;
+    return (int32_t)((y + (1 << (przesuniecie - 1))) >> przesuniecie);
 }
 
 
-//Współczynniki dzielników napięcia kanałów 0..7: (r_gora + r_dol) / r_dol w Q16 (pomnożone przez 65536)
-constexpr int WSP_FRAC = 16;
-static int32_t wsp_dzielnika_q[ile_ogniw];
-
-//Liczy tablicę współczynników z rezystorów podanych w config.h (raz, przy starcie filtru)
-static void dzielniki_init(){
-    for (int i = 0; i < ile_ogniw; i++){
-        int64_t licznik = (int64_t)(dzielniki[i].r_gora + dzielniki[i].r_dol) << WSP_FRAC;
-        int64_t mianownik = dzielniki[i].r_dol;
-        wsp_dzielnika_q[i] = (int32_t)((licznik + mianownik / 2) / mianownik);
-        Serial.printf("Kanal %d: dzielnik x%.5f\n", i, wsp_dzielnika_q[i] / 65536.0f);
-    }
-}
-
-//Napięcie na wejściu ADC [mV Q8] -> napięcie ogniwa przed dzielnikiem [mV Q8], dla kanałów 0..7
-//int64, bo mV w Q8 (~2^20) razy współczynnik Q16 (~2^18) nie mieści się w int32
-static int32_t przelicz_dzielnik(int32_t mv_q, int kanal){
-    if (kanal < 0 || kanal >= ile_ogniw) return mv_q;
-
-    int64_t iloczyn = (int64_t)mv_q * wsp_dzielnika_q[kanal];
-    return (int32_t)((iloczyn + (1 << (WSP_FRAC - 1))) >> WSP_FRAC); //Powrót z Q8*Q16 do Q8 z zaokrągleniem
+constexpr int DZIELNIK_FRAC = 8;
+static int32_t oblicz_dzielnik(uint32_t r_gora, uint32_t r_dol){
+    return (int32_t)((((uint64_t)(r_gora + r_dol) << DZIELNIK_FRAC) + r_dol / 2) / r_dol);
 }
 
 
@@ -78,21 +53,23 @@ void filtr_fir(void *pvParameters){
     static PaczkaProbek paczka;
     static WynikiFiltru wyniki;
 
-    dzielniki_init();
+    static int32_t dzielnik[ile_ogniw];
+    for (int i = 0; i < ile_ogniw; i++){
+        dzielnik[i] = oblicz_dzielnik(dzielniki[i].r_gora, dzielniki[i].r_dol);
+    }
 
     for(;;){
         //Czekamy aż task odczytu wyśle paczkę z próbkami wszystkich kanałów
-        if (xQueueReceive(QueueRawData, &paczka, portMAX_DELAY) != pdTRUE) continue;
+        if (xQueueReceive(QueueRawData, paczka, portMAX_DELAY) != pdTRUE) continue;
 
-        for (int kanal = 0; kanal < ile_kanalow; kanal++){
-            wyniki[kanal][WYNIK_KANAL] = kanal;
-            int32_t wartosc = oblicz_fir(paczka.probki[kanal]);
-
-            //Kanały 0..7: napięcie ogniwa - odwrócenie dzielnika napięcia
-            //Kanały 8..15: napięcie = prąd ładowania - bez przeliczania
-            if (kanal < kanal_pradu_0) wartosc = przelicz_dzielnik(wartosc, kanal);
-
-            wyniki[kanal][WYNIK_WARTOSC] = wartosc;
+        //Kanały 0..7: napięcie ogniwa - odwrócenie dzielnika napięcia
+        for (int kanal = 0; kanal < kanal_pradu_0; kanal++){
+            int32_t fir = oblicz_fir(paczka[kanal]);
+            wyniki[kanal] = (fir * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
+        }
+        //Kanały 8..15: napięcie = prąd ładowania - bez przeliczania
+        for (int kanal = kanal_pradu_0; kanal < ile_kanalow; kanal++){
+            wyniki[kanal] = oblicz_fir(paczka[kanal]);
         }
 
         xQueueSend(QueueFilteredData, wyniki, 0);

@@ -6,18 +6,16 @@
 #include "config.h"
 #include "odczyt_adc.h"
 #include "filtry.h"
+#include "mqtt.h"
 
 #include <WiFi.h>
 #include <ArduinoOTA.h>
 
 
-//#include "EspMQTTClient.h"
-
-
-
 
 //Czasy [ms]
 uint32_t okres_ota = 150;              //Okres obsługi OTA
+uint32_t czas_reconnect_wifi = 5000;   //Odstęp między próbami ponownego połączenia z WiFi
 
 
 //Hendler ota
@@ -32,25 +30,19 @@ QueueHandle_t QueueFilteredData = NULL;
 
 volatile bool reset_stan = LOW;
 
-
-
-//Tematy
-// #define TEMAT_Battery_voltage "charger/napiecie/akumulator"
-
-// Tworzenie obiektu do obsługi mqtt
-// EspMQTTClient client(
-//   WIFI_name,
-//   WIFI_pass,
-//   IP,
-//   USER_NAME,
-//   USER_PASS,
-//   "TestClient1",
-//    1883
-// );
-
+uint32_t ReconnetTime = 0;
+uint32_t Now_time = 0;
 
 void vOtaTask(void* pvParameters) {
     for(;;) {
+
+        if((WiFi.status() != WL_CONNECTED)){
+            Now_time = millis();
+            if(Now_time - ReconnetTime >= czas_reconnect_wifi){
+                WiFi.reconnect();
+                ReconnetTime = Now_time;
+            }
+        }
         ArduinoOTA.handle();
         vTaskDelay(pdMS_TO_TICKS(okres_ota));
     }
@@ -69,66 +61,37 @@ void setup(){
     IPAddress subnet(255, 255, 255, 0);
     WiFi.config(local_IP, gateway, subnet);
     WiFi.begin(WIFI_name, WIFI_pass);
-    delay(1000);
-    //Jeśli płytka to ESP32-C3 SuperMini i nie łączy się mimo dobrego hasła - odkomentuj (słaba antena)
-    //WiFi.setTxPower(WIFI_POWER_8_5dBm);
-
+    ReconnetTime = millis();
+    Serial.print("IP address: ");
+    Serial.println(WiFi.localIP());
 
     //Metoda od ArduinoOTA do obsługi OTA (Over-the-Air) aktualizacji
-    //ArduinoOTA.setHostname("Smart_charger");
-    //ArduinoOTA.begin();
+    ArduinoOTA.setHostname("Smart_charger");
+    ArduinoOTA.begin();
 
-    //Ustawienia do mqtt
-    // client.enableDebuggingMessages();
-    // client.enableHTTPWebUpdater();
-    // client.enableOTA();
-    // client.enableLastWillMessage("TestClient/lastwill", "I am going offline");
+    mqtt_start();
 
-    xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
+    
 
     //Najpierw kolejki, potem taski które z nich korzystają
     QueueRawData = xQueueCreate(dlugosc_kolejki, sizeof(PaczkaProbek));
     QueueFilteredData = xQueueCreate(dlugosc_kolejki_wynikow, sizeof(WynikiFiltru));
 
+    xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
     xTaskCreate(filtr_fir, "FiltrFIR", 4096, NULL, priorytet_filtru, &filtr);
     odczyt_adc_start();
 
 }
 
-//Funckja od ustawienia temtów mqtt
-// void onConnectionEstablished(){
-//   // Subskrypcja tematu od odczytania napięcia na akumulatorach
-//     client.subscribe(TEMAT_Battery_voltage, [](const String & payload) {
-//     Serial.print("Odebrano temat: ");
-//     Serial.println(payload);
-//
-//     if (payload == "1") {
-//       xTaskNotifyGive(battery);
-//     }
-//
-//   });
-//
-//
-//   // Publish a message to "mytopic/test"
-//     client.publish("mytopic/test", "This is a message"); // You can activate the retain flag by setting the third parameter to true
-//
-//   // Execute delayed instructions
-//     client.executeDelayed(5 * 1000, []() {
-//     client.publish("mytopic/wildcardtest/test123", "This is a message sent 5 seconds later");
-//   });
-// }
-
 void loop(){
 
-    // client.loop();
-  
     // Do usunięcia tylko żeby mieć pogląd w terminalu 
     WynikiFiltru wyniki;
     if (xQueueReceive(QueueFilteredData, wyniki, portMAX_DELAY) == pdTRUE) {
         for (int k = 0; k < ile_kanalow; k++) {
-            Serial.printf("Kanal %2ld (%s): %.3f mV\n", (long)wyniki[k][WYNIK_KANAL],
-                          wyniki[k][WYNIK_KANAL] < kanal_pradu_0 ? "ogniwo" : "prad  ",
-                          wyniki[k][WYNIK_WARTOSC] / (float)Q_ONE);
+            Serial.printf("Kanal %2d (%s): %.3f mV\n", k,
+                          k < kanal_pradu_0 ? "ogniwo" : "prad  ",
+                          wyniki[k] / (float)Q_ONE);
         }
         Serial.println();
     }

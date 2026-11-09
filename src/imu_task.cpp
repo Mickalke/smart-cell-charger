@@ -20,12 +20,7 @@ std::atomic<bool> g_tipped{false};
 
 // TODO: odczyt MPU6050 po I²C (adres 0x68), kalibracja i filtrowanie.
 // Zwraca przyspieszenie w g; na razie udaje, że ładowarka stoi poziomo.
-bool read_accel(float& ax, float& ay, float& az) {
-  ax = 0.0f;
-  ay = 0.0f;
-  az = 1.0f;
-  return true;
-}
+
 
 // Kąt między osią Z czujnika a pionem.
 float tilt_deg(float ax, float ay, float az) {
@@ -63,9 +58,63 @@ void imu_task(void*) {
 
 }  // namespace
 
+class IMU{
+  private:
+    float ax_ = 0.0f;
+    float ay_ = 0.0f;
+    float az_ = 0.0f;
+    float maxTiltDeg_ = 30.0f;
+    time_t lastUpdateTime_ = 0;
+    time_t updateInterval_ = 100; // ms
+    time_t lastTiltCheckTime_ = 0;
+    time_t tiltCheckInterval_ = 100; // ms
+    bool imuAlarm_ = false;
+  public:
+    float get_ax() {return ax_;};
+    float get_ay() {return ay_;};
+    float get_az() {return az_;};
+    float get_maxTiltDeg() {return maxTiltDeg_;};
+    time_t get_updateInterval() {return updateInterval_;};
+    time_t get_tiltCheckInterval() {return tiltCheckInterval_;};
+    bool get_imuAlarm() {return imuAlarm_;};
+    float tilt_deg();
+    bool tipped();
+    String accelToString() {return String(ax_) + ","+String(ay_)+","+String(az_)};
+    void checkTilt();
+    void updateAccel();
+}
+
+float IMU::tilt_deg() {
+  float ax = get_ax();
+  float ay = get_ay();
+  float az = get_az();
+  const float norm = std::sqrt(ax * ax + ay * ay + az * az);
+  if (norm < 0.1f) return 0.0f;
+  float c = az / norm;
+  if (c > 1.0f) c = 1.0f;
+  if (c < -1.0f) c = -1.0f;
+  return std::acos(c) * 180.0f / 3.14159265f;
+}
+
+bool IMU::tipped()
+{
+  return tilt_deg() > get_maxTiltDeg();
+}
+
+void IMU::checkTilt(){
+    imuAlarm_ = tipped();
+}
+
+IMU::updateAccel()
+{
+  ax_ = 0.0f;
+  ay_ = 0.0f;
+  az_ = 1.0f;
+}
+
 void imu_task_start() {
   Wire.begin(kI2cSdaPin, kI2cSclPin);
   xTaskCreate(imu_task, "imu", 3072, nullptr, 3, nullptr);
 }
 
-bool imu_tipped() { return g_tipped.load(); }
+IMU imu;

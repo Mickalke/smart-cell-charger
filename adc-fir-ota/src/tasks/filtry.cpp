@@ -12,7 +12,7 @@ TaskHandle_t filtr = NULL;
 
 
 
-//Współczynniki w Q15, wartości -331..3272 -> int16_t wystarcza
+//Współczynniki w Q15
 constexpr int FIR_FRAC = 15;
 static const int16_t fir_wsp[FIR_N] = {
        33,    34,    35,    31,    21,     0,   -35,   -84,
@@ -59,15 +59,13 @@ void filtr_fir(void *pvParameters){
     }
 
     for(;;){
-        //Czekamy aż task odczytu wyśle paczkę z próbkami wszystkich kanałów
+
         if (xQueueReceive(QueueRawData, paczka, portMAX_DELAY) != pdTRUE) continue;
 
-        //Kanały 0..7: napięcie ogniwa - odwrócenie dzielnika napięcia
         for (int kanal = 0; kanal < kanal_pradu_0; kanal++){
             int32_t fir = oblicz_fir(paczka[kanal]);
             wyniki[kanal] = (fir * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
         }
-        //Kanały 8..15: napięcie = prąd ładowania - bez przeliczania
         for (int kanal = kanal_pradu_0; kanal < ile_kanalow; kanal++){
             wyniki[kanal] = oblicz_fir(paczka[kanal]);
         }

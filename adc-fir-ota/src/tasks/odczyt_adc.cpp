@@ -60,8 +60,7 @@ static void adc_kalibracja_init(){
 
 //Czyta wszystkie kanały multipleksera i wysyła całą serię do kolejki jako jedną paczkę (mV)
 static void odczyt_adc_raw(){
-    static PaczkaProbek paczka; //4.8 KB - static, żeby nie zajmować stosu taska
-
+    static PaczkaProbek paczka; 
     for (uint8_t kanal = 0; kanal < ile_kanalow; kanal++){
         //Wybór kanału na multiplekserze
         digitalWrite(channel[0], (kanal & 0b0001) >> 0);
@@ -83,7 +82,6 @@ static void odczyt_adc_raw(){
         }
     }
 
-    //Komplet kanałów -> jedna paczka do filtru
     xQueueSend(QueueRawData, paczka, portMAX_DELAY);
 }
 

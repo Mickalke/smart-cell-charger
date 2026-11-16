@@ -13,6 +13,9 @@ struct DaneImu {
     float roll, pitch;    //Kąty z filtru komplementarnego [°]
     float przechyl;       //Kąt między osią Z a pionem [°]
     float temperatura;    //[°C]
+    String accelToString() const {
+        return String(ax) + "," + String(ay) + "," + String(az);
+    }
 };
 
 extern TaskHandle_t imu;

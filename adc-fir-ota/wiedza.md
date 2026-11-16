@@ -187,7 +187,7 @@ Po przejściu na Arduino 3.x flash wzrósł z ~61% do ~80% partycji aplikacji (1
 
 ### Problemy przy przejściu i rozwiązania
 
-- **Brak kompilatora `riscv32-esp-elf-g++`.** pioarduino pobiera kompilator (~300 MB) przez `idf_tools.py` z limitem 300 s i wycisza błędy. Przy wolnym łączu pobieranie nie zdąży. Instalator nie działa też, jeśli build jest uruchamiany z Git Bash/MSYS. Trzeba budować z PowerShella, cmd albo przycisku PlatformIO w VS Code.
+- **Brak kompilatora `riscv32-esp-elf-g++`.** Wydanie pioarduino 54.03.21 może zainstalować kompilator w podkatalogu `riscv32-esp-elf/bin`, którego PlatformIO nie dodaje do `PATH`. Skrypt [scripts/platformio_toolchain_path.py](scripts/platformio_toolchain_path.py) dodaje właściwy katalog automatycznie.
 - **esptool: `get_metavar() missing ... 'ctx'`.** esptool 5.0 wymaga pakietu Pythona `click<8.2`. Naprawa (na każdym komputerze, w środowisku PlatformIO):
 
   ```

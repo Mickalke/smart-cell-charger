@@ -5,6 +5,10 @@
 // Piny
 constexpr uint8_t ADC_SIG = 0; //Pin od odczytów z multiplexera ADC
 constexpr uint8_t channel[4] = {21,7,6,5}; //c0-c3 ustawianie kanałów do oczytu
+//Konwertery S0-S3 na N-MOSFET odwracają bity: wybór kanału k włącza pin multipleksera C(15-k)
+//(sprawdzone: gniazdo 2 = kanał 1 w programie, fizycznie C14). Tylko do opisu w logach.
+constexpr bool adres_odwrocony = true;
+constexpr int pin_mux(int kanal){ return adres_odwrocony ? 15 - kanal : kanal; }
 constexpr uint8_t I2C_SDA = 8;       //MPU6050 SDA
 constexpr uint8_t I2C_SCL = 9;       //MPU6050 SCL
 constexpr uint8_t PIN_przekaznika = 10; //Przekaźnik odcinający 5 V modułom TP4056

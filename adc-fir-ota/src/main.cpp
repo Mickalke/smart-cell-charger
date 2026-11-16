@@ -103,7 +103,7 @@ void loop(){
     if (xQueueReceive(QueueFilteredData, &wyniki, portMAX_DELAY) == pdTRUE) {
         if (!logi_wlaczone) return; //Wyciszone na czas zrzutu
         for (int k = 0; k < ile_kanalow; k++) {
-            Serial.printf("Kanal %2d (%s): %9.3f mV  odch=%7.2f  p2p=%7.1f mV%s\n", k,
+            Serial.printf("Kanal %2d [C%-2d] (%s): %9.3f mV  odch=%7.2f  p2p=%7.1f mV%s\n", k, pin_mux(k),
                           k < kanal_pradu_0 ? "ogniwo" : "prad  ",
                           wyniki.mv[k] / (float)Q_ONE,
                           wyniki.odchylenie[k], wyniki.miedzyszczytowa[k],

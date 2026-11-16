@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <Preferences.h>
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -146,8 +147,24 @@ void ladowanie_kasuj_blad(int gniazdo){
     if (gniazdo >= 0 && gniazdo < ile_ogniw) maska_kasowania.fetch_or(1u << gniazdo);
 }
 
+static const char *powod_restartu(){
+    switch (esp_reset_reason()){
+        case ESP_RST_POWERON:   return "wlaczenie zasilania";
+        case ESP_RST_SW:        return "programowy";
+        case ESP_RST_PANIC:     return "PANIC (blad programu)";
+        case ESP_RST_INT_WDT:
+        case ESP_RST_TASK_WDT:
+        case ESP_RST_WDT:       return "WATCHDOG";
+        case ESP_RST_BROWNOUT:  return "BROWNOUT (spadek zasilania)";
+        case ESP_RST_USB:       return "USB";
+        case ESP_RST_EXT:       return "pin EN";
+        default:                return "inny";
+    }
+}
+
 void ladowanie_wypisz(){
     const charge::ChargerSummary s = ladowanie_podsumowanie();
+    Serial.printf("Czas od startu: %lu s, powod restartu: %s\n", (unsigned long)(millis() / 1000), powod_restartu());
     Serial.printf("Ogniwa: %d, laduje: %d, alarm: %s, przekaznik: %s\n", s.cells_present, s.cells_charging,
                   s.alarm ? "TAK" : "nie", przekaznik_zalaczony() ? "zalaczony" : "rozwarty");
     for (int i = 0; i < ile_ogniw; i++){

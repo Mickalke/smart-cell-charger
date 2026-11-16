@@ -86,6 +86,42 @@ static void zrzut(int kanal, int n, uint32_t fs){
 }
 
 
+//Trzyma multiplekser na jednym kanale i co 0,5 s wypisuje odczyt ADC, do pomiarów multimetrem.
+//Kończy się po naciśnięciu Enter. Na ten czas cykliczny odczyt stoi (mutex ADC).
+static void trzymaj_kanal(int kanal){
+    if (kanal < 0 || kanal >= ile_kanalow){
+        Serial.printf("Zly kanal: 0-%d\n", ile_kanalow - 1);
+        return;
+    }
+    logi_wlaczone = false;
+    xSemaphoreTake(mutex_adc, portMAX_DELAY);
+    for (int b = 0; b < 4; b++) digitalWrite(channel[b], (kanal >> b) & 1);
+    Serial.printf("\nTRZYMAM kanal %d -> pin multipleksera C%d (przy odwroconym adresie)\n", kanal, pin_mux(kanal));
+    Serial.printf("ESP wystawia S0=%d S1=%d S2=%d S3=%d (na multiplekserze po konwerterach: %d %d %d %d)\n",
+                  kanal & 1, (kanal >> 1) & 1, (kanal >> 2) & 1, (kanal >> 3) & 1,
+                  !(kanal & 1), !((kanal >> 1) & 1), !((kanal >> 2) & 1), !((kanal >> 3) & 1));
+    Serial.println("Enter konczy.");
+    while (Serial.available()) Serial.read();
+    for (;;){
+        uint32_t suma = 0;
+        for (int i = 0; i < 64; i++) suma += analogReadMilliVolts(ADC_SIG);
+        Serial.printf("  kanal %2d [C%-2d]: %4lu mV na pinie ADC\n", kanal, pin_mux(kanal), (unsigned long)(suma / 64));
+        bool koniec = false;
+        for (int t = 0; t < 10 && !koniec; t++){
+            vTaskDelay(pdMS_TO_TICKS(50));
+            while (Serial.available()){
+                char z = (char)Serial.read();
+                if (z == '\n' || z == '\r') koniec = true;
+            }
+        }
+        if (koniec) break;
+    }
+    xSemaphoreGive(mutex_adc);
+    logi_wlaczone = true;
+    Serial.println("Koniec trzymania kanalu");
+}
+
+
 static void pomoc(){
     Serial.println(
         "Komendy:\n"
@@ -94,6 +130,7 @@ static void pomoc(){
         "  przekaznik on|off                 reczne zalaczenie / rozwarcie przekaznika\n"
         "  logi on|off                       wypisywanie pomiarow i IMU\n"
         "  stan                              stan gniazd z logiki ladowania\n"
+        "  kanal <0-15>                      trzyma multiplekser na kanale (pomiar multimetrem), Enter konczy\n"
         "  kasuj <gniazdo 1-8>               skasowanie bledu w gniezdzie\n"
         "  pomoc");
 }
@@ -123,6 +160,10 @@ static void wykonaj(String linia){
         } else {
             Serial.printf("Prog odchylenia: %.2f mV\n", prog_odchylenia.load());
         }
+    }
+    else if (k == "kanal"){
+        if (sscanf(linia.c_str(), "%*s %ld", &a) != 1){ pomoc(); return; }
+        trzymaj_kanal((int)a);
     }
     else if (k == "stan"){
         ladowanie_wypisz();

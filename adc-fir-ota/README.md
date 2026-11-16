@@ -77,6 +77,7 @@ Pusty koszyk TP4056 nie daje 0 V. Ładuje sam kondensator wyjściowy do 4,2 V, k
 | `logi on/off` | wyciszenie wypisywania pomiarów i IMU |
 | `stan` | stan gniazd z logiki ładowania |
 | `kasuj <gniazdo>` | skasowanie błędu w gnieździe 1–8 |
+| `kanal <0-15>` | trzyma multiplekser na jednym kanale i co 0,5 s wypisuje odczyt ADC (pomiar multimetrem), Enter kończy |
 | `pomoc` | lista komend |
 
 ### Pomiar widma krok po kroku

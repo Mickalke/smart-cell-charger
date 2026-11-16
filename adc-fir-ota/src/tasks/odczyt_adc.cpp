@@ -63,6 +63,7 @@ static void adc_kalibracja_init(){
 static void odczyt_adc_raw(){
     static PaczkaProbek paczka; 
     xSemaphoreTake(mutex_adc, portMAX_DELAY);
+    paczka.start_ms = millis();
     for (uint8_t kanal = 0; kanal < ile_kanalow; kanal++){
         //Wybór kanału na multiplekserze
         digitalWrite(channel[0], (kanal & 0b0001) >> 0);
@@ -80,13 +81,15 @@ static void odczyt_adc_raw(){
             //paczka[kanal][i] = adc_lut_mv[kod];
 
 
-            paczka[kanal][i] = (uint16_t)analogReadMilliVolts(ADC_SIG);
+            paczka.probki[kanal][i] = (uint16_t)analogReadMilliVolts(ADC_SIG);
         }
     }
 
+    paczka.koniec_ms = millis();
+
     xSemaphoreGive(mutex_adc);
 
-    xQueueSend(QueueRawData, paczka, portMAX_DELAY);
+    xQueueSend(QueueRawData, &paczka, portMAX_DELAY);
 }
 
 static void odczyt_danych(void *pvParameters){

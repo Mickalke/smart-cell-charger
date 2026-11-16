@@ -11,7 +11,12 @@
 constexpr int Q_FRAC = 8;
 constexpr int32_t Q_ONE = 1 << Q_FRAC;
 
-typedef uint16_t PaczkaProbek[ile_kanalow][ile_probek];
+//Jedna seria pomiarów wszystkich kanałów
+struct PaczkaProbek {
+    uint32_t start_ms;  //millis() przed pierwszym kanałem
+    uint32_t koniec_ms; //millis() po ostatnim kanale
+    uint16_t probki[ile_kanalow][ile_probek]; //[mV na pinie ADC]
+};
 
 extern TaskHandle_t odczyt;
 extern QueueHandle_t QueueRawData;

@@ -6,6 +6,7 @@
 #include "odczyt_adc.h"
 #include "filtry.h"
 #include "przekaznik.h"
+#include "ladowanie.h"
 #include "konsola.h"
 
 
@@ -92,6 +93,8 @@ static void pomoc(){
         "  prog <mV>                         prog odchylenia std dla braku ogniwa (0 = wylaczone)\n"
         "  przekaznik on|off                 reczne zalaczenie / rozwarcie przekaznika\n"
         "  logi on|off                       wypisywanie pomiarow i IMU\n"
+        "  stan                              stan gniazd z logiki ladowania\n"
+        "  kasuj <gniazdo 1-8>               skasowanie bledu w gniezdzie\n"
         "  pomoc");
 }
 
@@ -120,6 +123,14 @@ static void wykonaj(String linia){
         } else {
             Serial.printf("Prog odchylenia: %.2f mV\n", prog_odchylenia.load());
         }
+    }
+    else if (k == "stan"){
+        ladowanie_wypisz();
+    }
+    else if (k == "kasuj"){
+        if (sscanf(linia.c_str(), "%*s %ld", &a) != 1 || a < 1 || a > ile_ogniw){ pomoc(); return; }
+        ladowanie_kasuj_blad((int)a - 1);
+        Serial.printf("Kasowanie bledu w gniezdzie %ld\n", a);
     }
     else if (k == "przekaznik" || k == "logi"){
         sscanf(linia.c_str(), "%*s %7s", tekst);

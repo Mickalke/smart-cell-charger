@@ -81,12 +81,24 @@ constexpr uint32_t okres_logu_imu = 1000;    //[ms] wypisywanie kątów w termin
 
 //Przekaźnik
 constexpr uint32_t okres_przekaznika = 100;  //[ms]
+//Próba obecności: przekaźnik rozwarty, żeby odróżnić puste gniazdo (~0 V) od naładowanego ogniwa.
+//Musi zmieścić czas_ustalenia_po_rozwarciu i dwie pełne serie pomiarów (2 x ok. 1,2 s)
+constexpr uint32_t czas_proby_obecnosci = 6000;  //[ms]
+constexpr uint32_t min_odstep_prob = 10000;      //[ms] najkrótsza przerwa między próbami
+
+//Logika ładowania
+constexpr uint32_t okres_ladowania = 1000;             //[ms] najdłuższa przerwa między przebiegami logiki
+constexpr uint32_t okres_zapisu_licznikow = 600000;    //[ms] zapis liczników do NVS (flash ma ograniczoną liczbę zapisów)
+//Seria zaczęta wcześniej niż tyle po przełączeniu przekaźnika jest pomijana (do sprawdzenia na sprzęcie):
+constexpr uint32_t czas_ustalenia_po_rozwarciu = 2000; //[ms] kondensator na wyjściu TP4056 rozładowuje się przez dzielnik
+constexpr uint32_t czas_ustalenia_po_zalaczeniu = 300; //[ms] start TP4056
 
 
 //Priorytety tasków
 //constexpr UBaseType_t priorytet_odczytu = configMAX_PRIORITIES - 1;
 constexpr UBaseType_t priorytet_odczytu = 15;
 constexpr UBaseType_t priorytet_filtru = 5; //Niżej niż odczyt, żeby filtr nie opóźniał pomiarów
+constexpr UBaseType_t priorytet_ladowania = 4; //Zaraz po filtrze, przed komunikacją
 constexpr UBaseType_t priorytet_mqtt = 3;
 constexpr UBaseType_t priorytet_imu = 6;
 constexpr UBaseType_t priorytet_przekaznika = 20; //Wyżej niż IMU, żeby wyłączenie nie czekało

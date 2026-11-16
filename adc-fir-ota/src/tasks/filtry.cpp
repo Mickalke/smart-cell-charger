@@ -118,18 +118,21 @@ void filtr_fir(void *pvParameters){
 
     for(;;){
 
-        if (xQueueReceive(QueueRawData, paczka, portMAX_DELAY) != pdTRUE) continue;
+        if (xQueueReceive(QueueRawData, &paczka, portMAX_DELAY) != pdTRUE) continue;
+
+        wyniki.start_ms = paczka.start_ms;
+        wyniki.koniec_ms = paczka.koniec_ms;
 
         Filtr typ = rodzaj_filtru.load();
 
         const float prog = prog_odchylenia.load();
 
         for (int kanal = 0; kanal < kanal_pradu_0; kanal++){
-            int32_t u = filtruj(paczka[kanal], typ);
+            int32_t u = filtruj(paczka.probki[kanal], typ);
             wyniki.mv[kanal] = (u * dzielnik[kanal] + (1 << (DZIELNIK_FRAC - 1))) >> DZIELNIK_FRAC;
 
             float odch, p2p;
-            statystyki(paczka[kanal], odch, p2p);
+            statystyki(paczka.probki[kanal], odch, p2p);
             const float skala = dzielnik[kanal] / (float)(1 << DZIELNIK_FRAC);
             wyniki.odchylenie[kanal] = odch * skala;
             wyniki.miedzyszczytowa[kanal] = p2p * skala;
@@ -153,11 +156,12 @@ void filtr_fir(void *pvParameters){
             if (brak[kanal]) wyniki.mv[kanal] = 0;
         }
         for (int kanal = kanal_pradu_0; kanal < ile_kanalow; kanal++){
-            wyniki.mv[kanal] = filtruj(paczka[kanal], typ);
-            statystyki(paczka[kanal], wyniki.odchylenie[kanal], wyniki.miedzyszczytowa[kanal]);
+            wyniki.mv[kanal] = filtruj(paczka.probki[kanal], typ);
+            statystyki(paczka.probki[kanal], wyniki.odchylenie[kanal], wyniki.miedzyszczytowa[kanal]);
         }
 
         xQueueSend(QueueFilteredData, &wyniki, 0);
+        xQueueOverwrite(QueueLadowanie, &wyniki); //Logika ładowania zawsze dostaje najnowszą serię
     }
 }
 

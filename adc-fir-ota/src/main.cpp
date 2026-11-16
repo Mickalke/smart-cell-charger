@@ -9,6 +9,7 @@
 #include "mqtt.h"
 #include "imu.h"
 #include "przekaznik.h"
+#include "ladowanie.h"
 #include "konsola.h"
 
 #include <WiFi.h>
@@ -29,6 +30,9 @@ QueueHandle_t QueueRawData = NULL;
 
 //Kolejka z przefiltrowanymi napięciami z filtru FIR
 QueueHandle_t QueueFilteredData = NULL;
+
+//Skrzynka z najnowszymi wynikami filtru dla logiki ładowania (nadpisywana)
+QueueHandle_t QueueLadowanie = NULL;
 
 
 volatile bool reset_stan = LOW;
@@ -80,9 +84,11 @@ void setup(){
     //Najpierw kolejki, potem taski które z nich korzystają
     QueueRawData = xQueueCreate(dlugosc_kolejki, sizeof(PaczkaProbek));
     QueueFilteredData = xQueueCreate(dlugosc_kolejki_wynikow, sizeof(WynikiFiltru));
+    QueueLadowanie = xQueueCreate(1, sizeof(WynikiFiltru));
 
     xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
     xTaskCreate(filtr_fir, "FiltrFIR", 4096, NULL, priorytet_filtru, &filtr);
+    ladowanie_start();
     odczyt_adc_start();
     imu_start();
     przekaznik_start();
@@ -104,6 +110,7 @@ void loop(){
                           (k < kanal_pradu_0 && wyniki.brak_ogniwa[k]) ? "  [BRAK OGNIWA]" : "");
         }
         Serial.println();
+        ladowanie_wypisz();
     }
 
 

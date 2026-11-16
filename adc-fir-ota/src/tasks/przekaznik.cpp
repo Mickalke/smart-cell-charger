@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Preferences.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/gpio.h"
@@ -60,7 +61,22 @@ static void przekaznik_task(void *pvParameters){
 }
 
 
+//Ręczne wyłączenie trzymamy w NVS: po restarcie (np. brownout) ładowanie nie wraca samo
+constexpr const char *przestrzen_nvs_przekaznika = "przekaznik";
+
+void przekaznik_reczne(bool wylacz){
+    przekaznik_wylacz_reczne = wylacz;
+    Preferences prefs;
+    prefs.begin(przestrzen_nvs_przekaznika, false);
+    prefs.putBool("wylaczony", wylacz);
+    prefs.end();
+}
+
 void przekaznik_init(){
+    Preferences prefs;
+    prefs.begin(przestrzen_nvs_przekaznika, true);
+    przekaznik_wylacz_reczne = prefs.getBool("wylaczony", false);
+    prefs.end();
     gpio_set_level((gpio_num_t)PIN_przekaznika, przekaznik_aktywny_wysokim ? 0 : 1);
     pinMode(PIN_przekaznika, OUTPUT);
     ustaw(false);

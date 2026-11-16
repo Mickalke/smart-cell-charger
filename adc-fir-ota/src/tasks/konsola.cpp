@@ -138,8 +138,8 @@ static void wykonaj(String linia){
         t.toLowerCase();
         if (t != "on" && t != "off"){ pomoc(); return; }
         if (k == "przekaznik"){
-            przekaznik_wylacz_reczne = (t == "off");
-            Serial.printf("Przekaznik recznie: %s\n", t.c_str());
+            przekaznik_reczne(t == "off");
+            Serial.printf("Przekaznik recznie: %s (zapamietane po restarcie)\n", t.c_str());
         } else {
             logi_wlaczone = (t == "on");
         }

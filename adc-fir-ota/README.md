@@ -73,7 +73,7 @@ Pusty koszyk TP4056 nie daje 0 V. Ładuje sam kondensator wyjściowy do 4,2 V, k
 |---|---|
 | `zrzut <kanal> [n] [fs]` | surowe próbki z jednego kanału, np. `zrzut 0 4096 2000`; `fs=0` = najszybciej |
 | `prog <mV>` | próg odchylenia dla braku ogniwa, `prog 0` wyłącza |
-| `przekaznik on/off` | ręczne załączenie / rozwarcie przekaźnika |
+| `przekaznik on/off` | ręczne załączenie / rozwarcie przekaźnika, zapamiętane w NVS (przeżywa restart) |
 | `logi on/off` | wyciszenie wypisywania pomiarów i IMU |
 | `stan` | stan gniazd z logiki ładowania |
 | `kasuj <gniazdo>` | skasowanie błędu w gnieździe 1–8 |

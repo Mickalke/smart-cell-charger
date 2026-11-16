@@ -165,8 +165,9 @@ static const char *powod_restartu(){
 void ladowanie_wypisz(){
     const charge::ChargerSummary s = ladowanie_podsumowanie();
     Serial.printf("Czas od startu: %lu s, powod restartu: %s\n", (unsigned long)(millis() / 1000), powod_restartu());
-    Serial.printf("Ogniwa: %d, laduje: %d, alarm: %s, przekaznik: %s\n", s.cells_present, s.cells_charging,
-                  s.alarm ? "TAK" : "nie", przekaznik_zalaczony() ? "zalaczony" : "rozwarty");
+    Serial.printf("Ogniwa: %d, laduje: %d, alarm: %s, przekaznik: %s%s\n", s.cells_present, s.cells_charging,
+                  s.alarm ? "TAK" : "nie", przekaznik_zalaczony() ? "zalaczony" : "rozwarty",
+                  przekaznik_wylacz_reczne.load() ? " (recznie wylaczony: \"przekaznik on\" wlacza)" : "");
     for (int i = 0; i < ile_ogniw; i++){
         const charge::SlotStatus &g = s.slot[i];
         Serial.printf("  %d  %-9s %-17s %.3f V  %.3f A  SoC %5.1f%%  %6.0f mAh  poj %5.0f mAh  %6lus  do pelna %6lds  ladowan %lu\n",

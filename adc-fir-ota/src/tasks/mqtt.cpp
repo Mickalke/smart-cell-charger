@@ -55,8 +55,8 @@ void onConnectionEstablished(){
     p.trim();
     p.toLowerCase();
 
-    if (p == "0" || p == "off") przekaznik_wylacz_reczne = true;
-    else if (p == "1" || p == "on") przekaznik_wylacz_reczne = false;
+    if (p == "0" || p == "off") przekaznik_reczne(true);
+    else if (p == "1" || p == "on") przekaznik_reczne(false);
     else {
         Serial.printf("Nieznane polecenie przekaznika: %s\n", payload.c_str());
         return;

@@ -6,7 +6,7 @@
 namespace{
 
 //IPAddress broadcastIP(192,168,4,255);
-//WebServer server(80);
+WebServer server(80);
 
 const char* ssid = "smart_charger";
 const char* password = "1234";
@@ -53,7 +53,8 @@ void defineServerRequestHandling()
 
 
 
-bool startSever()
+bool startServer()
 {
     defineServerRequestHandling();
+    return true;
 };

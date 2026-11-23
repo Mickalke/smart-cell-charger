@@ -42,10 +42,11 @@ static void zrzut(int kanal, int n, uint32_t fs){
     logi_wlaczone = false;
     xSemaphoreTake(mutex_adc, portMAX_DELAY); //Cykliczny odczyt czeka, aż skończymy
 
-    digitalWrite(channel[0], (kanal & 0b0001) >> 0);
-    digitalWrite(channel[1], (kanal & 0b0010) >> 1);
-    digitalWrite(channel[2], (kanal & 0b0100) >> 2);
-    digitalWrite(channel[3], (kanal & 0b1000) >> 3);
+    const uint8_t adr = adres_mux_esp(kanal);
+    digitalWrite(channel[0], (adr & 0b0001) >> 0);
+    digitalWrite(channel[1], (adr & 0b0010) >> 1);
+    digitalWrite(channel[2], (adr & 0b0100) >> 2);
+    digitalWrite(channel[3], (adr & 0b1000) >> 3);
     vTaskDelay(pdMS_TO_TICKS(czas_ustalenia_kanalu));
 
     //Na czas zrzutu priorytet jak cykliczny odczyt, żeby inne taski nie rozjeżdżały odstępów między próbkami
@@ -95,11 +96,13 @@ static void trzymaj_kanal(int kanal){
     }
     logi_wlaczone = false;
     xSemaphoreTake(mutex_adc, portMAX_DELAY);
-    for (int b = 0; b < 4; b++) digitalWrite(channel[b], (kanal >> b) & 1);
-    Serial.printf("\nTRZYMAM kanal %d -> pin multipleksera C%d (przy odwroconym adresie)\n", kanal, pin_mux(kanal));
+    const uint8_t adr = adres_mux_esp(kanal);
+    const int c = pin_mux(kanal);
+    for (int b = 0; b < 4; b++) digitalWrite(channel[b], (adr >> b) & 1);
+    Serial.printf("\nTRZYMAM kanal %d -> pin multipleksera C%d\n", kanal, c);
     Serial.printf("ESP wystawia S0=%d S1=%d S2=%d S3=%d (na multiplekserze po konwerterach: %d %d %d %d)\n",
-                  kanal & 1, (kanal >> 1) & 1, (kanal >> 2) & 1, (kanal >> 3) & 1,
-                  !(kanal & 1), !((kanal >> 1) & 1), !((kanal >> 2) & 1), !((kanal >> 3) & 1));
+                  adr & 1, (adr >> 1) & 1, (adr >> 2) & 1, (adr >> 3) & 1,
+                  c & 1, (c >> 1) & 1, (c >> 2) & 1, (c >> 3) & 1);
     Serial.println("Enter konczy.");
     while (Serial.available()) Serial.read();
     for (;;){

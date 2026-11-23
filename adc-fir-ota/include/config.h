@@ -5,20 +5,26 @@
 // Piny
 constexpr uint8_t ADC_SIG = 0; //Pin od odczytów z multiplexera ADC
 constexpr uint8_t channel[4] = {21,7,6,5}; //c0-c3 ustawianie kanałów do oczytu
-//Konwertery S0-S3 na N-MOSFET odwracają bity: wybór kanału k włącza pin multipleksera C(15-k)
-//(sprawdzone: gniazdo 2 = kanał 1 w programie, fizycznie C14). Tylko do opisu w logach.
-constexpr bool adres_odwrocony = true;
-constexpr int pin_mux(int kanal){ return adres_odwrocony ? 15 - kanal : kanal; }
-constexpr uint8_t I2C_SDA = 8;       //MPU6050 SDA
-constexpr uint8_t I2C_SCL = 9;       //MPU6050 SCL
-constexpr uint8_t PIN_przekaznika = 10; //Przekaźnik odcinający 5 V modułom TP4056
-constexpr bool przekaznik_aktywny_wysokim = true; //Moduł sterowany stanem niskim
-
 //Inne ustawienia
 constexpr int ile_kanalow = 16; //Liczba obsługiwanych kanałów ADC
 constexpr int ile_probek = 70; //Liczba pomiarów
 constexpr int ile_ogniw = 8;
 constexpr int kanal_pradu_0 = ile_ogniw; //Pierwszy kanał z prądem ładowania
+
+//Mapowanie kanału logicznego (0-7: napięcie gniazd 1-8 -> C8-C15, 8-15: prąd gniazd 1-8 -> C0-C7)
+//oraz uwzględnienie odwrócenia bitów S0-S3 przez konwertery na N-MOSFET.
+constexpr bool adres_odwrocony = true;
+constexpr int pin_mux(int kanal){
+    return (kanal < kanal_pradu_0) ? (kanal + 8) : (kanal - 8);
+}
+constexpr uint8_t adres_mux_esp(int kanal){
+    const int c = pin_mux(kanal);
+    return adres_odwrocony ? (uint8_t)((~c) & 0x0F) : (uint8_t)(c & 0x0F);
+}
+constexpr uint8_t I2C_SDA = 8;       //MPU6050 SDA
+constexpr uint8_t I2C_SCL = 9;       //MPU6050 SCL
+constexpr uint8_t PIN_przekaznika = 10; //Przekaźnik odcinający 5 V modułom TP4056
+constexpr bool przekaznik_aktywny_wysokim = true; //Moduł sterowany stanem niskim
 
 
 //FIR

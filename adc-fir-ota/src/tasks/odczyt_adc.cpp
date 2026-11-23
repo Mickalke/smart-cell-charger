@@ -65,11 +65,12 @@ static void odczyt_adc_raw(){
     xSemaphoreTake(mutex_adc, portMAX_DELAY);
     paczka.start_ms = millis();
     for (uint8_t kanal = 0; kanal < ile_kanalow; kanal++){
-        //Wybór kanału na multiplekserze
-        digitalWrite(channel[0], (kanal & 0b0001) >> 0);
-        digitalWrite(channel[1], (kanal & 0b0010) >> 1);
-        digitalWrite(channel[2], (kanal & 0b0100) >> 2);
-        digitalWrite(channel[3], (kanal & 0b1000) >> 3);
+        //Wybór kanału na multiplekserze (z uwzględnieniem mapowania C8-C15/C0-C7 i negacji N-MOSFET)
+        const uint8_t adr = adres_mux_esp(kanal);
+        digitalWrite(channel[0], (adr & 0b0001) >> 0);
+        digitalWrite(channel[1], (adr & 0b0010) >> 1);
+        digitalWrite(channel[2], (adr & 0b0100) >> 2);
+        digitalWrite(channel[3], (adr & 0b1000) >> 3);
 
         //Czekamy aż napięcie po przełączeniu się ustabilizuje
         vTaskDelay(pdMS_TO_TICKS(czas_ustalenia_kanalu));

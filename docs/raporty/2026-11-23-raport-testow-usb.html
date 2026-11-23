@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raport z testów sprzętowych – Smart Cell Charger (2026-11-23)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 20px 60px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .badge.ok {
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.3);
+    }
+
+    .print-btn {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .print-btn:hover { opacity: 0.9; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin: 6px 0 4px;
+    }
+
+    .kpi-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p { margin: 0 0 12px; color: #cbd5e1; font-size: 0.94rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .pill.idle {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--green);
+    }
+
+    .pill.empty {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .bar-wrap {
+      width: 110px;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      border-radius: 999px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+
+    .chart-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+
+    pre {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 10px 0 0;
+    }
+
+    ul.notes {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+    }
+
+    ul.notes li { margin-bottom: 6px; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 28px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #0f172a;
+        padding: 0;
+      }
+      .print-btn { display: none; }
+      .kpi, section {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        break-inside: avoid;
+      }
+      p, ul.notes { color: #334155; }
+      .chart-box, pre {
+        background: #f8fafc;
+        color: #1e293b;
+        border-color: #cbd5e1;
+      }
+      .bar-wrap { background: #e2e8f0; }
+      .badge {
+        background: #e0f2fe;
+        color: #0369a1;
+        border-color: #bae6fd;
+      }
+      .badge.ok {
+        background: #dcfce7;
+        color: #15803d;
+        border-color: #bbf7d0;
+      }
+      .pill.idle { background: #dcfce7; color: #15803d; }
+      .pill.empty { background: #f1f5f9; color: #475569; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Inteligentna ładowarka 18650 (ESP32-C3) — Raport z testów</h1>
+        <p class="subtitle">Pomiary spoczynkowe ADC + MUX CD74HC4067, detekcja wyjęcia ogniwa oraz czujnik IMU MPU6050 · 23.11.2026</p>
+        <div class="badges">
+          <span class="badge ok">STATUS: TESTY ZALICZONE</span>
+          <span class="badge">Zasilanie: USB (przekaźnik OFF)</span>
+          <span class="badge">8 gniazd · 16 kanałów ADC</span>
+          <span class="badge">Branch: Mikele</span>
+        </div>
+      </div>
+      <button class="print-btn" onclick="window.print()">Drukuj / Zapisz PDF</button>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Wykryte ogniwa</div>
+        <div class="kpi-value" style="color: var(--green);">3 / 8</div>
+        <div class="kpi-note">Gniazda 1, 4, 8 → <span class="mono">idle</span> · puste → <span class="mono">empty</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Szum ADC (napięcie)</div>
+        <div class="kpi-value" style="color: var(--accent);">1,4–2,5 mV</div>
+        <div class="kpi-note">Odchylenie std. po dzielniku 1:2</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Kanały prądowe (PROG)</div>
+        <div class="kpi-value" style="color: var(--purple);">0,003 A</div>
+        <div class="kpi-note">Równe na wszystkich 8 slotach (<span class="mono">odch &lt; 0,9 mV</span>)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">IMU MPU6050</div>
+        <div class="kpi-value" style="color: var(--amber);">3,7° – 6,3°</div>
+        <div class="kpi-note">Stabilny żyroskop · T = 27,3–27,5 °C</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Pomiar spoczynkowy 8 gniazd (<span class="mono">t = 79 s</span>, 3 ogniwa włożone)</h2>
+      <p>Wszystkie 16 kanałów multipleksera <span class="mono">CD74HC4067</span> mapują się poprawnie (napięcia na <span class="mono">C8–C15</span>, prądy na <span class="mono">C0–C7</span>). Puste gniazda przy rozwartym przekaźniku mają równe <span class="mono">6 mV</span>, a włożone ogniwa poprawny OCV i estymację SoC.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Gniazdo</th>
+            <th>Kanał MUX</th>
+            <th>Stan</th>
+            <th>Napięcie</th>
+            <th>Odch. std. / p2p</th>
+            <th>Prąd (PROG)</th>
+            <th>SoC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1</strong></td>
+            <td class="mono">K0 [C8]</td>
+            <td><span class="pill idle">idle</span></td>
+            <td class="mono"><strong>4.026 V</strong></td>
+            <td class="mono">2.21 mV / 10.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td><span class="bar-wrap"><span class="bar-fill" style="width:86.6%"></span></span><span class="mono">86.6%</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td class="mono">K1 [C9]</td>
+            <td><span class="pill empty">empty</span></td>
+            <td class="mono">0.006 V</td>
+            <td class="mono">1.69 mV / 12.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td class="mono">—</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td class="mono">K2 [C10]</td>
+            <td><span class="pill empty">empty</span></td>
+            <td class="mono">0.006 V</td>
+            <td class="mono">1.67 mV / 10.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td class="mono">—</td>
+          </tr>
+          <tr>
+            <td><strong>4</strong></td>
+            <td class="mono">K3 [C11]</td>
+            <td><span class="pill idle">idle</span></td>
+            <td class="mono"><strong>4.000 V</strong></td>
+            <td class="mono">2.51 mV / 22.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td><span class="bar-wrap"><span class="bar-fill" style="width:84%"></span></span><span class="mono">84.0%</span></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td class="mono">K4 [C12]</td>
+            <td><span class="pill empty">empty</span></td>
+            <td class="mono">0.006 V</td>
+            <td class="mono">1.81 mV / 10.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td class="mono">—</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td class="mono">K5 [C13]</td>
+            <td><span class="pill empty">empty</span></td>
+            <td class="mono">0.006 V</td>
+            <td class="mono">1.80 mV / 10.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td class="mono">—</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td class="mono">K6 [C14]</td>
+            <td><span class="pill empty">empty</span></td>
+            <td class="mono">0.006 V</td>
+            <td class="mono">1.44 mV / 10.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td class="mono">—</td>
+          </tr>
+          <tr>
+            <td><strong>8</strong></td>
+            <td class="mono">K7 [C15]</td>
+            <td><span class="pill idle">idle</span></td>
+            <td class="mono"><strong>3.848 V</strong></td>
+            <td class="mono">2.33 mV / 16.0 mV</td>
+            <td class="mono">0.003 A</td>
+            <td><span class="bar-wrap"><span class="bar-fill" style="width:66%"></span></span><span class="mono">66.0%</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>2. Detekcja wyjęcia ogniwa z gniazda 1 (<span class="mono">t = 248–255 s</span>)</h2>
+      <p>Po wyjęciu ostatniego ogniwa z gniazda 1 kondensator wyjściowy modułu TP4056 rozładował się przez dzielnik rezystorowy 100 kΩ / 100 kΩ, a logika <span class="mono">ChargeLogic</span> natychmiast przełączyła gniazdo z <span class="mono">idle</span> na <span class="mono">empty</span> (próg <span class="mono">2.0 V</span>).</p>
+      <div class="chart-box">
+        <svg viewBox="0 0 760 220" width="100%" height="220" role="img" aria-label="Wykres spadku napięcia po wyjęciu ogniwa">
+          <!-- Grid -->
+          <line x1="65" y1="25" x2="730" y2="25" stroke="#334155" stroke-dasharray="4 4"/>
+          <line x1="65" y1="67" x2="730" y2="67" stroke="#334155" stroke-dasharray="4 4"/>
+          <line x1="65" y1="109" x2="730" y2="109" stroke="#f59e0b" stroke-dasharray="6 4"/>
+          <line x1="65" y1="151" x2="730" y2="151" stroke="#334155" stroke-dasharray="4 4"/>
+          <line x1="65" y1="185" x2="730" y2="185" stroke="#64748b"/>
+          <line x1="65" y1="20" x2="65" y2="185" stroke="#64748b"/>
+
+          <!-- Y labels -->
+          <text x="55" y="29" fill="#94a3b8" font-size="11" text-anchor="end">4.2 V</text>
+          <text x="55" y="71" fill="#94a3b8" font-size="11" text-anchor="end">3.1 V</text>
+          <text x="55" y="113" fill="#f59e0b" font-size="11" text-anchor="end">2.0 V</text>
+          <text x="55" y="155" fill="#94a3b8" font-size="11" text-anchor="end">0.9 V</text>
+          <text x="55" y="189" fill="#94a3b8" font-size="11" text-anchor="end">0.0 V</text>
+          <text x="725" y="103" fill="#f59e0b" font-size="11" text-anchor="end">Próg empty (2.0 V)</text>
+
+          <!-- Curve: 248s: 4.028V (y=32), 249s: 1.214V (y=139), 250s: 0.060V (y=183), 252s: 0.012V (y=184.5), 253s: 0.008V (y=184.7), 255s: 0.006V (y=184.8) -->
+          <polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"
+            points="95,32 215,139 335,183 455,184.5 575,184.7 695,184.8"/>
+
+          <!-- Points & labels -->
+          <circle cx="95" cy="32" r="5" fill="#22c55e"/>
+          <text x="95" y="18" fill="#22c55e" font-size="11" font-weight="600" text-anchor="middle">4.028 V (idle)</text>
+          <text x="95" y="205" fill="#94a3b8" font-size="11" text-anchor="middle">248 s</text>
+
+          <circle cx="215" cy="139" r="5" fill="#38bdf8"/>
+          <text x="215" y="128" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">1.214 V (empty)</text>
+          <text x="215" y="205" fill="#94a3b8" font-size="11" text-anchor="middle">249 s</text>
+
+          <circle cx="335" cy="183" r="4.5" fill="#38bdf8"/>
+          <text x="335" y="172" fill="#cbd5e1" font-size="11" text-anchor="middle">0.060 V</text>
+          <text x="335" y="205" fill="#94a3b8" font-size="11" text-anchor="middle">250 s</text>
+
+          <circle cx="455" cy="184.5" r="4.5" fill="#38bdf8"/>
+          <text x="455" y="172" fill="#cbd5e1" font-size="11" text-anchor="middle">0.012 V</text>
+          <text x="455" y="205" fill="#94a3b8" font-size="11" text-anchor="middle">252 s</text>
+
+          <circle cx="575" cy="184.7" r="4.5" fill="#38bdf8"/>
+          <text x="575" y="172" fill="#cbd5e1" font-size="11" text-anchor="middle">0.008 V</text>
+          <text x="575" y="205" fill="#94a3b8" font-size="11" text-anchor="middle">253 s</text>
+
+          <circle cx="695" cy="184.8" r="4.5" fill="#38bdf8"/>
+          <text x="695" y="172" fill="#cbd5e1" font-size="11" text-anchor="middle">0.006 V</text>
+          <text x="695" y="205" fill="#94a3b8" font-size="11" text-anchor="middle">255 s</text>
+        </svg>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Czujnik IMU MPU6050 i obserwacje</h2>
+      <ul class="notes">
+        <li><strong>Spoczynek (248–274 s):</strong> <span class="mono">a = [0.07, 0.03, 1.00] g</span>, żyroskop <span class="mono">g ≈ [0.0, 0.0, 0.0] st/s</span> (brak dryfu po kalibracji), stabilny przechył <span class="mono">3.7°–4.0°</span>, temperatura <span class="mono">27.4–27.5 °C</span>.</li>
+        <li><strong>Reakcja na poruszenie (275–280 s):</strong> wyraźna odpowiedź żyroskopu (<span class="mono">g = [9.4, 3.1, 11.6] st/s</span>, później <span class="mono">[-5.2, -6.0, 6.6] st/s</span>) oraz kąta (<span class="mono">przechyl</span> do <span class="mono">6.3°</span>). Brak fałszywego alarmu przewrócenia (próg: <span class="mono">&gt; 30°</span> przez <span class="mono">2 s</span>).</li>
+        <li><strong>Stabilność pomiarów:</strong> przez ponad 280 s ciągłej pracy na USB bez restartów; wszystkie 8 gniazd po wyjęciu ogniw stabilnie trzyma <span class="mono">0.006 V</span> i <span class="mono">0.003 A</span>.</li>
+        <li><strong>Następny krok:</strong> test ładowania CC/CV oraz dobranie progu <span class="mono">prog_odchylenia</span> po podpięciu zewnętrznego zasilacza 5 V i włączeniu przekaźnika (<span class="mono">przekaznik on</span>).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Surowe wycinki logów z Serial Monitora</h2>
+      <p><strong>Pomiar z 3 ogniwami (t = 79 s):</strong></p>
+      <pre>IMU: a=[0.07 0.03 1.00] g  g=[0.0 0.0 0.1] st/s  roll=1.5 pitch=-3.7 przechyl=4.0 st  T=27.3 C
+Kanal  0 [C8 ] (ogniwo):  4026.000 mV  odch=   2.21  p2p=   10.0 mV
+Kanal  1 [C9 ] (ogniwo):     6.000 mV  odch=   1.69  p2p=   12.0 mV
+Kanal  2 [C10] (ogniwo):     6.000 mV  odch=   1.67  p2p=   10.0 mV
+Kanal  3 [C11] (ogniwo):  4000.000 mV  odch=   2.51  p2p=   22.0 mV
+Kanal  4 [C12] (ogniwo):     6.000 mV  odch=   1.81  p2p=   10.0 mV
+Kanal  5 [C13] (ogniwo):     6.000 mV  odch=   1.80  p2p=   10.0 mV
+Kanal  6 [C14] (ogniwo):     6.000 mV  odch=   1.44  p2p=   10.0 mV
+Kanal  7 [C15] (ogniwo):  3848.000 mV  odch=   2.33  p2p=   16.0 mV
+
+Czas od startu: 79 s, powod restartu: USB
+Ogniwa: 3, laduje: 0, alarm: nie, przekaznik: rozwarty (recznie wylaczony: "przekaznik on" wlacza)
+  1  idle      none              4.026 V  0.003 A  SoC  86.6%       0 mAh  poj     0 mAh      0s  do pelna     -1s  ladowan 0
+  4  idle      none              4.000 V  0.003 A  SoC  84.0%       0 mAh  poj     0 mAh      0s  do pelna     -1s  ladowan 0
+  8  idle      none              3.848 V  0.003 A  SoC  66.0%       0 mAh  poj     0 mAh      0s  do pelna     -1s  ladowan 0</pre>
+
+      <p style="margin-top: 14px;"><strong>Wyjęcie ogniwa z gniazda 1 i test ruchu IMU (t = 248–280 s):</strong></p>
+      <pre>t=248s:  1  idle   4.028 V  (SoC 86.8%)   |  IMU: roll=1.4 pitch=-3.4 przechyl=3.7 st
+t=249s:  1  empty  1.214 V  (SoC -1.0%)   |  IMU: roll=1.2 pitch=-3.5 przechyl=3.7 st
+t=250s:  1  empty  0.060 V  (SoC -1.0%)   |  IMU: roll=1.2 pitch=-3.6 przechyl=3.8 st
+t=255s:  1  empty  0.006 V  (SoC -1.0%)   |  IMU: roll=1.3 pitch=-3.7 przechyl=3.9 st
+t=275s:  IMU: a=[0.00 -0.12 1.03] g  g=[ 9.4  3.1 11.6] st/s  roll=1.4 pitch=-3.2 przechyl=3.4 st
+t=276s:  IMU: a=[0.06  0.01 1.03] g  g=[ 6.7 -0.5 -3.7] st/s  roll=3.4 pitch=-3.9 przechyl=5.2 st
+t=280s:  IMU: a=[0.08 -0.05 0.94] g  g=[-5.2 -6.0  6.6] st/s  roll=1.3 pitch=-6.1 przechyl=6.3 st</pre>
+    </section>
+
+    <footer>
+      Smart Cell Charger (ZZUM, AGH) · Raport wygenerowany z logów Serial Monitora · 2026-11-23
+    </footer>
+  </div>
+</body>
+</html>

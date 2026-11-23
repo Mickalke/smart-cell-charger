@@ -1,0 +1,15 @@
+# PlatformIO & build artifacts
+.pio/
+.cache/
+compile_commands.json
+
+# VS Code / IDE
+.vscode/
+
+# macOS
+.DS_Store
+
+# Python / pomiary
+__pycache__/
+*.pyc
+pomiary/

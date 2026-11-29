@@ -3,13 +3,14 @@
 #include "imu.h"
 #include <WebServer.h>
 
+WebServer server(80);
+
 namespace{
 
 //IPAddress broadcastIP(192,168,4,255);
-WebServer server(80);
 
-const char* ssid = "smart_charger";
-const char* password = "1234";
+
+
 
 
 void handleRoot()
@@ -30,13 +31,13 @@ void handleRoot()
     </script>
     </head>
     <body onload = fetchData()>
-    
+
     <div id="accel_x">AX: ...</div>
     <div id="accel_y">AY: ...</div>
     <div id="accel_z">AZ: ...</div>
     </body>
     </html>
-    
+
     )rawliteral";
     server.send(200, "text/html", html);
 }
@@ -48,13 +49,40 @@ void defineServerRequestHandling()
     });
     server.begin();
 }
-
+/*
+void handleRoot()
+{
+    String html = R"rawliteral(
+    <!DOCTYPE html>
+    <html lang="pl">
+    <head>
+        <meta charset="utf-8">
+        <title>Hello World</title>
+    </head>
+    <body>
+        <h1>Hello World!</h1>
+    </body>
+    </html>
+    )rawliteral";
+    server.send(200, "text/html", html);
+}
+    */
 }
 
 
 
+void serverTask(void* param)
+{
+    for (;;)
+    {
+        server.handleClient();
+        vTaskDelay(pdMS_TO_TICKS(2));
+    }
+}
+
 bool startServer()
 {
     defineServerRequestHandling();
+    xTaskCreate(serverTask, "server", 4096, nullptr, 10, nullptr);
     return true;
-};
+}

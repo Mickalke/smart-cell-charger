@@ -204,6 +204,7 @@ static void imu_task(void *pvParameters){
 DaneImu imu_dane(){
     portENTER_CRITICAL(&dane_mux);
     DaneImu kopia = dane;
+    Serial.println(kopia.accelToString());
     portEXIT_CRITICAL(&dane_mux);
     return kopia;
 }

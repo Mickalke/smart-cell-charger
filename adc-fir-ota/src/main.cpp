@@ -10,6 +10,7 @@
 #include "imu.h"
 #include "przekaznik.h"
 #include "konsola.h"
+#include "server_task.h"
 
 #include <WiFi.h>
 #include <ArduinoOTA.h>
@@ -60,8 +61,8 @@ void setup(){
 
     Serial.begin(115200);
 
-    IPAddress local_IP(192, 168, 1, 15);
-    IPAddress gateway(192, 168, 1, 1);
+    IPAddress local_IP(10, 209, 72, 67);
+    IPAddress gateway(10, 209, 72, 232);
     IPAddress subnet(255, 255, 255, 0);
     WiFi.config(local_IP, gateway, subnet);
     WiFi.begin(WIFI_name, WIFI_pass);
@@ -81,12 +82,13 @@ void setup(){
     QueueRawData = xQueueCreate(dlugosc_kolejki, sizeof(PaczkaProbek));
     QueueFilteredData = xQueueCreate(dlugosc_kolejki_wynikow, sizeof(WynikiFiltru));
 
-    xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
+    //xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
     xTaskCreate(filtr_fir, "FiltrFIR", 4096, NULL, priorytet_filtru, &filtr);
     odczyt_adc_start();
     imu_start();
     przekaznik_start();
     konsola_start();
+    startServer();
 
 }
 

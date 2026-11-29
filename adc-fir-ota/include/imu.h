@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/queue.h"
 
 #include <atomic>
 #include "config.h"
@@ -17,7 +18,7 @@ struct DaneImu {
         return String(ax) + "," + String(ay) + "," + String(az);
     }
 };
-
+extern QueueHandle_t QueueImu;
 extern TaskHandle_t imu;
 extern std::atomic<bool> imu_ok;          //false gdy MPU6050 nie odpowiada
 extern std::atomic<bool> imu_przewrocona; //Przechył > max_kat_przechylu dłużej niż czas_przechylu

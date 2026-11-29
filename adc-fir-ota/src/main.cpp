@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "stan.h"
 
 #include "secrets.h"
 #include "config.h"
@@ -30,7 +31,7 @@ QueueHandle_t QueueRawData = NULL;
 
 //Kolejka z przefiltrowanymi napięciami z filtru FIR
 QueueHandle_t QueueFilteredData = NULL;
-
+QueueHandle_t QueueImu = NULL;
 
 volatile bool reset_stan = LOW;
 
@@ -61,8 +62,8 @@ void setup(){
 
     Serial.begin(115200);
 
-    IPAddress local_IP(10, 209, 72, 67);
-    IPAddress gateway(10, 209, 72, 232);
+    IPAddress local_IP(10, 255, 250, 67);
+    IPAddress gateway(10, 255, 250, 115);
     IPAddress subnet(255, 255, 255, 0);
     WiFi.config(local_IP, gateway, subnet);
     WiFi.begin(WIFI_name, WIFI_pass);
@@ -74,16 +75,18 @@ void setup(){
     ArduinoOTA.setHostname("Smart_charger");
     ArduinoOTA.begin();
 
-    mqtt_start();
+    //mqtt_start();
 
     
 
     //Najpierw kolejki, potem taski które z nich korzystają
     QueueRawData = xQueueCreate(dlugosc_kolejki, sizeof(PaczkaProbek));
     QueueFilteredData = xQueueCreate(dlugosc_kolejki_wynikow, sizeof(WynikiFiltru));
+    QueueImu = xQueueCreate(dlugosc_kolejki_imu, sizeof(DaneImu));
 
     //xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
     xTaskCreate(filtr_fir, "FiltrFIR", 4096, NULL, priorytet_filtru, &filtr);
+    stan_start();
     odczyt_adc_start();
     imu_start();
     przekaznik_start();

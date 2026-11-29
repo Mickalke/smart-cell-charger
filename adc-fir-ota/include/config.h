@@ -45,7 +45,7 @@ constexpr Dzielnik dzielniki[ile_ogniw] = {
 
 //Wykrywanie braku ogniwa: pusty koszyk TP4056 oscyluje, ogniwo daje stałe napięcie
 //Kryterium: odchylenie standardowe surowych próbek kanału napięcia (w mV po dzielniku, czyli na ogniwie)
-constexpr float domyslny_prog_odchylenia = 0.0f; //[mV] 0 = wykrywanie wyłączone; ustawić po pomiarach (komenda "prog")
+constexpr float domyslny_prog_odchylenia = 10.0f; //[mV] 0 = wykrywanie wyłączone; ustawić po pomiarach (komenda "prog")
 constexpr int ile_pomiarow_brak = 3;             //Tyle pomiarów z rzędu ponad progiem -> brak ogniwa (0 mV)
 constexpr int ile_pomiarow_jest = 3;             //Tyle pomiarów z rzędu poniżej progu -> ogniwo jest
 
@@ -66,6 +66,7 @@ constexpr uint32_t okres_publikacji_imu = 1000; //[ms]
 //Kolejka 
 constexpr int dlugosc_kolejki = 2;
 constexpr int dlugosc_kolejki_wynikow = 2;
+constexpr int dlugosc_kolejki_imu = 5;
 
 
 //IMU MPU6050
@@ -82,6 +83,18 @@ constexpr uint32_t okres_logu_imu = 1000;    //[ms] wypisywanie kątów w termin
 //Przekaźnik
 constexpr uint32_t okres_przekaznika = 100;  //[ms]
 
+//Szacowanie stanu i czasu ładowania (TP4056, ogniwo Li-ion)
+constexpr float pojemnosc_ogniwa_mah = 2000.0f;     //Wpisz swoją pojemność
+constexpr float prad_zadany_ma = 1000.0f;           //Prąd CC modułu: I[mA] = 1,2e6 / R_PROG[ohm]
+constexpr float mA_na_wolt = 1000.0f;               //Ile mA odpowiada 1 V na kanale prądu
+constexpr float prog_pradu_ladowania_ma = 60.0f;    //Poniżej: ładunek nie płynie (Twój szum to 21-30 mA)
+constexpr float napiecie_cv_mv = 4170.0f;
+constexpr float napiecie_pelne_mv = 4100.0f;
+constexpr float soc_poczatek_cv = 80.0f;
+constexpr float tau_cv_min = 20.0f;
+constexpr uint32_t waznosc_pomiarow_ms = 5000;
+constexpr uint32_t waznosc_imu_ms = 1000;
+
 
 //Priorytety tasków
 //constexpr UBaseType_t priorytet_odczytu = configMAX_PRIORITIES - 1;
@@ -90,3 +103,4 @@ constexpr UBaseType_t priorytet_filtru = 5; //Niżej niż odczyt, żeby filtr ni
 constexpr UBaseType_t priorytet_mqtt = 3;
 constexpr UBaseType_t priorytet_imu = 6;
 constexpr UBaseType_t priorytet_przekaznika = 20; //Wyżej niż IMU, żeby wyłączenie nie czekało
+constexpr UBaseType_t priorytet_stanu = 4;

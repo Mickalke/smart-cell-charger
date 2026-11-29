@@ -13,8 +13,6 @@ TaskHandle_t imu = NULL;
 std::atomic<bool> imu_ok{false};
 std::atomic<bool> imu_przewrocona{false};
 
-static DaneImu dane = {};
-static portMUX_TYPE dane_mux = portMUX_INITIALIZER_UNLOCKED;
 
 
 //Rejestry MPU6050
@@ -172,9 +170,11 @@ static void imu_task(void *pvParameters){
         if (c < -1.0f) c = -1.0f;
         d.przechyl = acosf(c) * RAD_NA_DEG;
 
-        portENTER_CRITICAL(&dane_mux);
-        dane = d;
-        portEXIT_CRITICAL(&dane_mux);
+        if (xQueueSend(QueueImu, &d, 0) != pdTRUE){
+            DaneImu odrzucona;
+            xQueueReceive(QueueImu, &odrzucona, 0); //Pełna: odrzucamy najstarszą
+            xQueueSend(QueueImu, &d, 0);
+        }
 
         //Wykrywanie przewrócenia z histerezą czasową
         const uint32_t teraz = millis();
@@ -201,13 +201,6 @@ static void imu_task(void *pvParameters){
 }
 
 
-DaneImu imu_dane(){
-    portENTER_CRITICAL(&dane_mux);
-    DaneImu kopia = dane;
-    Serial.println(kopia.accelToString());
-    portEXIT_CRITICAL(&dane_mux);
-    return kopia;
-}
 
 
 void imu_start(){

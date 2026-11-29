@@ -78,7 +78,7 @@ static void vMqttTask(void *pvParameters){
         const uint32_t teraz = millis();
         if (client.isConnected() && teraz - ostatnia_publikacja >= okres_publikacji_imu){
             ostatnia_publikacja = teraz;
-            DaneImu d = imu_dane();
+            DaneImu d = stan_pobierz().imu;
             char json[160];
             snprintf(json, sizeof(json),
                      "{\"ok\":%d,\"przewrocona\":%d,\"roll\":%.1f,\"pitch\":%.1f,\"przechyl\":%.1f,\"temp\":%.1f}",

@@ -85,6 +85,14 @@ void handlePrzekaznik(){
     handleApi();
 }
 
+//POST /restart: najpierw odpowiedź, żeby przeglądarka nie czekała na timeout, potem restart
+void handleRestart(){
+    server.send(200, "text/plain", "restart");
+    Serial.println("Restart ze strony");
+    vTaskDelay(pdMS_TO_TICKS(200)); //Czas na wysłanie odpowiedzi
+    ESP.restart();
+}
+
 void serverTask(void* param){
     for (;;){
         server.handleClient();
@@ -98,6 +106,7 @@ bool startServer(){
     server.on("/", handleRoot);
     server.on("/api", handleApi);
     server.on("/przekaznik", HTTP_POST, handlePrzekaznik);
+    server.on("/restart", HTTP_POST, handleRestart);
     server.begin();
     xTaskCreate(serverTask, "server", 6144, nullptr, 10, nullptr);
     return true;

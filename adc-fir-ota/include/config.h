@@ -12,15 +12,15 @@ constexpr bool przekaznik_aktywny_wysokim = true; //Moduł sterowany stanem nisk
 
 //Inne ustawienia
 constexpr int ile_kanalow = 16; //Liczba obsługiwanych kanałów ADC
-constexpr int ile_probek = 70; //Liczba pomiarów
+constexpr int ile_probek = 105; //Liczba pomiarów
 constexpr int ile_ogniw = 8;
 constexpr int kanal_pradu_0 = ile_ogniw; //Pierwszy kanał z prądem ładowania
 
 
 //FIR
-constexpr int ile_probek_bledu = 20; //Pierwsze pomiary po przełączeniu kanału pomijane przez filtr
+constexpr int ile_probek_bledu = 30; //Pierwsze pomiary po przełączeniu kanału pomijane przez filtr
 enum class Filtr { FIR, SREDNIA, MEDIANA };
-constexpr Filtr domyslny_filtr = Filtr::MEDIANA; //Domyślny filtr po starcie ładowarki
+constexpr Filtr domyslny_filtr = Filtr::FIR; //Domyślny filtr po starcie ładowarki
 
 
 //U_ogniwa = U_adc * (r_gora + r_dol) / r_dol
@@ -29,14 +29,14 @@ struct Dzielnik {
     uint32_t r_dol;  
 };
 constexpr Dzielnik dzielniki[ile_ogniw] = {
-    {101000, 100000}, //Kanał 0
-    {101000, 100000}, //Kanał 1
-    {101000, 100000}, //Kanał 2
-    {101000, 100000}, //Kanał 3
-    {101000, 100000}, //Kanał 4
-    {101000, 100000}, //Kanał 5
-    {101000, 100000}, //Kanał 6
-    {101000, 100000}, //Kanał 7
+    {103130, 100000}, //Kanał 0
+    {107420, 100000}, //Kanał 1
+    {103520, 100000}, //Kanał 2
+    {107030, 100000}, //Kanał 3
+    {103160, 100000}, //Kanał 4
+    {104690, 100000}, //Kanał 5
+    {103160, 100000}, //Kanał 6
+    {103130, 100000}, //Kanał 7
 };
 
 
@@ -51,12 +51,12 @@ constexpr int ile_pomiarow_jest = 3;             //Tyle pomiarów z rzędu poni�
 
 //Zrzut surowych próbek do analizy widma (komenda "zrzut")
 constexpr int max_probek_zrzutu = 8192;          //Bufor uint16_t: 16 KB
-constexpr UBaseType_t priorytet_konsoli = 2;
+
 
 
 //Odczyt ADC
-constexpr uint32_t czas_ustalenia_kanalu = 150;   //Odczekanie po przełączeniu kanału multiplexera
-constexpr uint32_t okres_odczytu = 1000;         //Okres timera wyzwalającego odczyt ADC
+constexpr uint32_t czas_ustalenia_kanalu = 225;   //Odczekanie po przełączeniu kanału multiplexera
+constexpr uint32_t okres_odczytu = 1800;         //Okres timera wyzwalającego odczyt ADC
 
 //OTA
 constexpr uint32_t okres_mqtt = 10;
@@ -98,10 +98,11 @@ constexpr uint32_t waznosc_imu_ms = 1000;
 
 //Priorytety tasków
 //constexpr UBaseType_t priorytet_odczytu = configMAX_PRIORITIES - 1;
-constexpr UBaseType_t priorytet_odczytu = 16;
+constexpr UBaseType_t priorytet_odczytu = 17;
 constexpr UBaseType_t priorytet_filtru = 5; //Niżej niż odczyt, żeby filtr nie opóźniał pomiarów
 constexpr UBaseType_t priorytet_mqtt = 3;
 constexpr UBaseType_t priorytet_imu = 6;
 constexpr UBaseType_t priorytet_przekaznika = 15; //Wyżej niż IMU, żeby wyłączenie nie czekało
 constexpr UBaseType_t priorytet_stanu = 10;
 constexpr UBaseType_t priorytet_OTA = 5;
+constexpr UBaseType_t priorytet_konsoli = 2;

@@ -51,6 +51,7 @@ h1{font-size:20px;margin:0;font-weight:650}
 .btn{margin-top:12px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .btn.ok{border-color:var(--ok);color:var(--ok)}.btn.bad{border-color:var(--bad);color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
+.btn+.btn{margin-left:8px}
 .sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}
 .cell{transition:opacity .2s}
@@ -93,7 +94,7 @@ footer{margin:18px 2px 4px;color:var(--muted);font-size:12px}
       <div class="bar" id="tiltBar"><i id="tiltFill" style="width:0"></i><span class="tick"></span></div>
     </div>
     <div class="pills" id="pills"></div>
-    <button class="btn" id="relayBtn" onclick="relay()" disabled>Przekaźnik…</button>
+    <button class="btn" id="relayBtn" onclick="relay()" disabled>Przekaźnik…</button><button class="btn" id="rstBtn" onclick="restartEsp()">Restart ESP</button>
   </div>
 </section>
 
@@ -210,6 +211,14 @@ async function relay(){
     if(r.ok)render(await r.json());
   }catch(e){}
   busy=0;$("relayBtn").disabled=false;
+}
+
+async function restartEsp(){
+  if(!confirm("Zrestartować ładowarkę? Ładowanie zostanie przerwane na kilka sekund."))return;
+  const b=$("rstBtn");b.disabled=true;
+  try{await fetch("/restart",{method:"POST"});}catch(e){}
+  $("age").textContent="restart…";
+  setTimeout(()=>{b.disabled=false;},10000);
 }
 
 async function tick(){

@@ -62,11 +62,12 @@ void setup(){
 
     Serial.begin(115200);
 
-    IPAddress local_IP(10, 255, 250, 67);
-    IPAddress gateway(10, 255, 250, 115);
+    IPAddress local_IP(192, 168, 0, 67);
+    IPAddress gateway(192, 168, 0, 1);
     IPAddress subnet(255, 255, 255, 0);
     WiFi.config(local_IP, gateway, subnet);
     WiFi.begin(WIFI_name, WIFI_pass);
+    WiFi.setSleep(false); //Radio bez usypiania: szybsze odpowiedzi strony i stabilniejsze OTA, kosztem większego poboru prądu
     ReconnetTime = millis();
     Serial.print("IP address: ");
     Serial.println(WiFi.localIP());
@@ -84,7 +85,7 @@ void setup(){
     QueueFilteredData = xQueueCreate(dlugosc_kolejki_wynikow, sizeof(WynikiFiltru));
     QueueImu = xQueueCreate(dlugosc_kolejki_imu, sizeof(DaneImu));
 
-    //xTaskCreate(vOtaTask, "OTA", 2048, NULL, 8, &xOTAUpdateTaskHandle);
+    xTaskCreate(vOtaTask, "OTA", 2048, NULL, priorytet_OTA, &xOTAUpdateTaskHandle);
     xTaskCreate(filtr_fir, "FiltrFIR", 4096, NULL, priorytet_filtru, &filtr);
     stan_start();
     odczyt_adc_start();
@@ -96,20 +97,7 @@ void setup(){
 }
 
 void loop(){
-
-    // Do usunięcia tylko żeby mieć pogląd w terminalu 
-    WynikiFiltru wyniki;
-    if (xQueueReceive(QueueFilteredData, &wyniki, portMAX_DELAY) == pdTRUE) {
-        if (!logi_wlaczone) return; //Wyciszone na czas zrzutu
-        for (int k = 0; k < ile_kanalow; k++) {
-            Serial.printf("Kanal %2d (%s): %9.3f mV  odch=%7.2f  p2p=%7.1f mV%s\n", k,
-                          k < kanal_pradu_0 ? "ogniwo" : "prad  ",
-                          wyniki.mv[k] / (float)Q_ONE,
-                          wyniki.odchylenie[k], wyniki.miedzyszczytowa[k],
-                          (k < kanal_pradu_0 && wyniki.brak_ogniwa[k]) ? "  [BRAK OGNIWA]" : "");
-        }
-        Serial.println();
-    }
-
-
+    //Pusto: wyniki z QueueFilteredData odbiera tylko stan_task (stan.cpp), który też wypisuje je w terminalu.
+    //Drugi odbiorca tej kolejki zabierał wyniki i strona dostawała tylko część pomiarów.
+    vTaskDelay(portMAX_DELAY);
 }

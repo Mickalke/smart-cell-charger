@@ -76,7 +76,7 @@ constexpr uint32_t okres_imu = 100;          //[ms]
 constexpr int ile_probek_kalibracji = 200;   //Kalibracja żyroskopu przy starcie (ładowarka musi stać nieruchomo)
 constexpr float imu_alfa = 0.98f;            //Filtr komplementarny: waga żyroskopu
 constexpr float max_kat_przechylu = 30.0f;   //[°] powyżej tego ładowarka uznana za przewróconą
-constexpr uint32_t czas_przechylu = 2000;    //[ms] tyle musi trwać przechył, żeby wyłączyć ładowanie
+constexpr uint32_t czas_przechylu = 500;    //[ms] tyle musi trwać przechył, żeby wyłączyć ładowanie
 constexpr uint32_t czas_powrotu = 3000;      //[ms] tyle musi stać prosto, żeby ładowanie wróciło
 constexpr uint32_t okres_logu_imu = 1000;    //[ms] wypisywanie kątów w terminalu, 0 = wyłączone
 
@@ -84,10 +84,10 @@ constexpr uint32_t okres_logu_imu = 1000;    //[ms] wypisywanie kątów w termin
 constexpr uint32_t okres_przekaznika = 100;  //[ms]
 
 //Szacowanie stanu i czasu ładowania (TP4056, ogniwo Li-ion)
-constexpr float pojemnosc_ogniwa_mah = 2000.0f;     //Wpisz swoją pojemność
+constexpr float pojemnosc_ogniwa_mah = 2850.0f;     //Wpisz swoją pojemność
 constexpr float prad_zadany_ma = 1000.0f;           //Prąd CC modułu: I[mA] = 1,2e6 / R_PROG[ohm]
 constexpr float mA_na_wolt = 1000.0f;               //Ile mA odpowiada 1 V na kanale prądu
-constexpr float prog_pradu_ladowania_ma = 60.0f;    //Poniżej: ładunek nie płynie (Twój szum to 21-30 mA)
+constexpr float prog_pradu_ladowania_ma = 20.0f;    //Poniżej: ładunek nie płynie (Twój szum to 21-30 mA)
 constexpr float napiecie_cv_mv = 4170.0f;
 constexpr float napiecie_pelne_mv = 4100.0f;
 constexpr float soc_poczatek_cv = 80.0f;
@@ -98,9 +98,10 @@ constexpr uint32_t waznosc_imu_ms = 1000;
 
 //Priorytety tasków
 //constexpr UBaseType_t priorytet_odczytu = configMAX_PRIORITIES - 1;
-constexpr UBaseType_t priorytet_odczytu = 15;
+constexpr UBaseType_t priorytet_odczytu = 16;
 constexpr UBaseType_t priorytet_filtru = 5; //Niżej niż odczyt, żeby filtr nie opóźniał pomiarów
 constexpr UBaseType_t priorytet_mqtt = 3;
 constexpr UBaseType_t priorytet_imu = 6;
-constexpr UBaseType_t priorytet_przekaznika = 20; //Wyżej niż IMU, żeby wyłączenie nie czekało
-constexpr UBaseType_t priorytet_stanu = 4;
+constexpr UBaseType_t priorytet_przekaznika = 15; //Wyżej niż IMU, żeby wyłączenie nie czekało
+constexpr UBaseType_t priorytet_stanu = 10;
+constexpr UBaseType_t priorytet_OTA = 5;

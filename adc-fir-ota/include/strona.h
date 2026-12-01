@@ -48,6 +48,9 @@ h1{font-size:20px;margin:0;font-weight:650}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pill{padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--offbg);color:var(--muted)}
 .pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}
+.btn{margin-top:12px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
 .sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}
 .cell{transition:opacity .2s}
@@ -90,6 +93,7 @@ footer{margin:18px 2px 4px;color:var(--muted);font-size:12px}
       <div class="bar" id="tiltBar"><i id="tiltFill" style="width:0"></i><span class="tick"></span></div>
     </div>
     <div class="pills" id="pills"></div>
+    <button class="btn" id="relayBtn" onclick="relay()" disabled>Przekaźnik…</button>
   </div>
 </section>
 
@@ -105,7 +109,7 @@ footer{margin:18px 2px 4px;color:var(--muted);font-size:12px}
 const $=id=>document.getElementById(id);
 const ST=["Brak ogniwa","Wstrzymane","Nie ładuje","Ładowanie CC","Ładowanie CV","Naładowane"];
 const CL=["off","pause","","chg","chg","full"];
-let built=0,lastOk=0;
+let built=0,lastOk=0,man=0,busy=0;
 
 function fmt(s){
   if(s<0)return"–";
@@ -155,6 +159,13 @@ function render(d){
     pill("Temp. IMU: "+im.temp.toFixed(1)+" °C")+
     pill("Roll "+im.roll.toFixed(1)+"° / Pitch "+im.pitch.toFixed(1)+"°");
 
+  // Przycisk: ręczne wyłączenie przekaźnika (blokada od IMU działa niezależnie)
+  man=d.manual;
+  const rb=$("relayBtn");
+  rb.textContent=man?"Załącz przekaźnik":"Rozewrzyj przekaźnik";
+  rb.className="btn "+(man?"ok":"bad");
+  rb.disabled=!!busy;
+
   // Ogniwa
   let sumI=0,nChg=0,maxEta=-1,nFull=0,nPresent=0;
   d.cells.forEach((c,i)=>{
@@ -189,6 +200,16 @@ function render(d){
   const bn=$("banner");
   if(!d.meas){bn.className="banner";bn.style.display="block";bn.textContent="Brak świeżych pomiarów napięć i prądów. Wartości poniżej są nieaktualne.";}
   else bn.style.display="none";
+}
+
+async function relay(){
+  if(busy)return;
+  busy=1;$("relayBtn").disabled=true;
+  try{
+    const r=await fetch("/przekaznik",{method:"POST",body:new URLSearchParams({stan:man?"on":"off"})});
+    if(r.ok)render(await r.json());
+  }catch(e){}
+  busy=0;$("relayBtn").disabled=false;
 }
 
 async function tick(){

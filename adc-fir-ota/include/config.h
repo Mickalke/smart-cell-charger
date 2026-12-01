@@ -29,14 +29,14 @@ struct Dzielnik {
     uint32_t r_dol;  
 };
 constexpr Dzielnik dzielniki[ile_ogniw] = {
-    {100000, 100000}, //Kanał 0
-    {100000, 100000}, //Kanał 1
-    {100000, 100000}, //Kanał 2
-    {100000, 100000}, //Kanał 3
-    {100000, 100000}, //Kanał 4
-    {100000, 100000}, //Kanał 5
-    {100000, 100000}, //Kanał 6
-    {100000, 100000}, //Kanał 7
+    {101000, 100000}, //Kanał 0
+    {101000, 100000}, //Kanał 1
+    {101000, 100000}, //Kanał 2
+    {101000, 100000}, //Kanał 3
+    {101000, 100000}, //Kanał 4
+    {101000, 100000}, //Kanał 5
+    {101000, 100000}, //Kanał 6
+    {101000, 100000}, //Kanał 7
 };
 
 
@@ -55,7 +55,7 @@ constexpr UBaseType_t priorytet_konsoli = 2;
 
 
 //Odczyt ADC
-constexpr uint32_t czas_ustalenia_kanalu = 70;   //Odczekanie po przełączeniu kanału multiplexera
+constexpr uint32_t czas_ustalenia_kanalu = 150;   //Odczekanie po przełączeniu kanału multiplexera
 constexpr uint32_t okres_odczytu = 1000;         //Okres timera wyzwalającego odczyt ADC
 
 //OTA
@@ -88,7 +88,7 @@ constexpr float pojemnosc_ogniwa_mah = 2850.0f;     //Wpisz swoją pojemność
 constexpr float prad_zadany_ma = 1000.0f;           //Prąd CC modułu: I[mA] = 1,2e6 / R_PROG[ohm]
 constexpr float mA_na_wolt = 1000.0f;               //Ile mA odpowiada 1 V na kanale prądu
 constexpr float prog_pradu_ladowania_ma = 20.0f;    //Poniżej: ładunek nie płynie (Twój szum to 21-30 mA)
-constexpr float napiecie_cv_mv = 4170.0f;
+constexpr float napiecie_cv_mv = 4150.0f;
 constexpr float napiecie_pelne_mv = 4100.0f;
 constexpr float soc_poczatek_cv = 80.0f;
 constexpr float tau_cv_min = 20.0f;

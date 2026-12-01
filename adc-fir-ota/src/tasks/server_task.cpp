@@ -73,6 +73,18 @@ void handleApi(){
     server.send(200, "application/json", json);
 }
 
+//POST /przekaznik, stan=on|off. Ta sama flaga co komenda "przekaznik" w konsoli i MQTT,
+//więc blokada od IMU dalej działa: "on" tylko zdejmuje ręczne wyłączenie.
+void handlePrzekaznik(){
+    const String stan = server.arg("stan");
+    if (stan == "on") przekaznik_wylacz_reczne = false;
+    else if (stan == "off") przekaznik_wylacz_reczne = true;
+    else { server.send(400, "text/plain", "stan=on|off"); return; }
+
+    Serial.printf("Przekaznik recznie (strona): %s\n", przekaznik_wylacz_reczne ? "wylaczony" : "wlaczony");
+    handleApi();
+}
+
 void serverTask(void* param){
     for (;;){
         server.handleClient();
@@ -85,6 +97,7 @@ void serverTask(void* param){
 bool startServer(){
     server.on("/", handleRoot);
     server.on("/api", handleApi);
+    server.on("/przekaznik", HTTP_POST, handlePrzekaznik);
     server.begin();
     xTaskCreate(serverTask, "server", 6144, nullptr, 10, nullptr);
     return true;

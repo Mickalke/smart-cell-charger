@@ -52,6 +52,12 @@ h1{font-size:20px;margin:0;font-weight:650}
 .btn.ok{border-color:var(--ok);color:var(--ok)}.btn.bad{border-color:var(--bad);color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn+.btn{margin-left:8px}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{padding:7px 14px;border:0;background:var(--card);color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--chgbg);color:var(--chg)}
+.seg button:disabled{opacity:.5;cursor:default}
 .sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}
 .cell{transition:opacity .2s}
@@ -95,6 +101,9 @@ footer{margin:18px 2px 4px;color:var(--muted);font-size:12px}
     </div>
     <div class="pills" id="pills"></div>
     <button class="btn" id="relayBtn" onclick="relay()" disabled>Przekaźnik…</button><button class="btn" id="rstBtn" onclick="restartEsp()">Restart ESP</button>
+    <div class="ctl"><span class="sub">Filtr ADC</span>
+      <div class="seg" id="seg"><button data-n="FIR" onclick="setFiltr('fir')">FIR</button><button data-n="średnia" onclick="setFiltr('srednia')">Średnia</button><button data-n="mediana" onclick="setFiltr('mediana')">Mediana</button></div>
+    </div>
   </div>
 </section>
 
@@ -110,7 +119,7 @@ footer{margin:18px 2px 4px;color:var(--muted);font-size:12px}
 const $=id=>document.getElementById(id);
 const ST=["Brak ogniwa","Wstrzymane","Nie ładuje","Ładowanie CC","Ładowanie CV","Naładowane"];
 const CL=["off","pause","","chg","chg","full"];
-let built=0,lastOk=0,man=0,busy=0;
+let built=0,lastOk=0,man=0,busy=0,fbusy=0;
 
 function fmt(s){
   if(s<0)return"–";
@@ -153,11 +162,11 @@ function render(d){
 
   // Znaczniki: przekaźnik, IMU
   let why="";
-  if(!d.relay)why=d.manual?" (ręcznie)":im.przew?" (przewrócona)":!im.ok?" (brak IMU)":"";
+  if(!d.relay)why=d.manual?" (ręcznie)":im.przew?" (przewrócona)":im.gor?" (za gorąco)":!im.ok?" (brak IMU)":"";
   $("pills").innerHTML=
     pill("Przekaźnik: "+(d.relay?"załączony":"rozwarty")+why,d.relay?"ok":"bad")+
     pill("IMU: "+(im.ok&&im.fresh?"działa":"brak odczytu"),im.ok&&im.fresh?"ok":"bad")+
-    pill("Temp. IMU: "+im.temp.toFixed(1)+" °C")+
+    pill("Temp. IMU: "+im.temp.toFixed(1)+" °C",im.gor?"bad":"")+
     pill("Roll "+im.roll.toFixed(1)+"° / Pitch "+im.pitch.toFixed(1)+"°");
 
   // Przycisk: ręczne wyłączenie przekaźnika (blokada od IMU działa niezależnie)
@@ -166,6 +175,9 @@ function render(d){
   rb.textContent=man?"Załącz przekaźnik":"Rozewrzyj przekaźnik";
   rb.className="btn "+(man?"ok":"bad");
   rb.disabled=!!busy;
+
+  // Wybór filtra: podświetlony ten, którego używa ESP
+  document.querySelectorAll("#seg button").forEach(b=>{b.className=b.dataset.n===d.filtr?"on":"";b.disabled=!!fbusy;});
 
   // Ogniwa
   let sumI=0,nChg=0,maxEta=-1,nFull=0,nPresent=0;
@@ -211,6 +223,16 @@ async function relay(){
     if(r.ok)render(await r.json());
   }catch(e){}
   busy=0;$("relayBtn").disabled=false;
+}
+
+async function setFiltr(typ){
+  if(fbusy)return;
+  fbusy=1;document.querySelectorAll("#seg button").forEach(b=>b.disabled=true);
+  try{
+    const r=await fetch("/filtr",{method:"POST",body:new URLSearchParams({typ})});
+    if(r.ok)render(await r.json());
+  }catch(e){}
+  fbusy=0;document.querySelectorAll("#seg button").forEach(b=>b.disabled=false);
 }
 
 async function restartEsp(){

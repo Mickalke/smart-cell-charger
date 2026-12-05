@@ -27,14 +27,15 @@ static void przekaznik_task(void *pvParameters){
         vTaskDelayUntil(&ostatnie_wybudzenie, pdMS_TO_TICKS(okres_przekaznika));
 
         //Brak odczytu z IMU traktowany jak przewrócenie: bez czujnika nie ładujemy
-        const bool wylacz = imu_przewrocona.load() || !imu_ok.load() || przekaznik_wylacz_reczne.load();
+        const bool wylacz = imu_przewrocona.load() || imu_przegrzana.load() || !imu_ok.load() || przekaznik_wylacz_reczne.load();
         const bool wl = !wylacz;
 
         if (wl != zalaczony.load()){
             ustaw(wl);
-            Serial.printf("Przekaznik: %s (przewrocona=%d, imu_ok=%d, reczne=%d)\n",
+            Serial.printf("Przekaznik: %s (przewrocona=%d, przegrzana=%d, imu_ok=%d, reczne=%d)\n",
                           wl ? "ZALACZONY" : "ROZWARTY",
-                          (int)imu_przewrocona.load(), (int)imu_ok.load(), (int)przekaznik_wylacz_reczne.load());
+                          (int)imu_przewrocona.load(), (int)imu_przegrzana.load(), (int)imu_ok.load(),
+                          (int)przekaznik_wylacz_reczne.load());
         }
     }
 }

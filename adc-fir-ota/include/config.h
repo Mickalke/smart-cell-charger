@@ -39,6 +39,17 @@ constexpr Dzielnik dzielniki[ile_ogniw] = {
     {103130, 100000}, //Kanał 7
 };
 
+// constexpr Dzielnik dzielniki[ile_ogniw] = {
+//     {100000, 100000}, //Kanał 0
+//     {100000, 100000}, //Kanał 1
+//     {100000, 100000}, //Kanał 2
+//     {100000, 100000}, //Kanał 3
+//     {100000, 100000}, //Kanał 4
+//     {100000, 100000}, //Kanał 5
+//     {100000, 100000}, //Kanał 6
+//     {100000, 100000}, //Kanał 7
+// };
+
 
 
 
@@ -55,8 +66,8 @@ constexpr int max_probek_zrzutu = 8192;          //Bufor uint16_t: 16 KB
 
 
 //Odczyt ADC
-constexpr uint32_t czas_ustalenia_kanalu = 225;   //Odczekanie po przełączeniu kanału multiplexera
-constexpr uint32_t okres_odczytu = 1800;         //Okres timera wyzwalającego odczyt ADC
+constexpr uint32_t czas_ustalenia_kanalu = 100;   //Odczekanie po przełączeniu kanału multiplexera
+constexpr uint32_t okres_odczytu = 1000;         //Okres timera wyzwalającego odczyt ADC
 
 //OTA
 constexpr uint32_t okres_mqtt = 10;
@@ -72,6 +83,8 @@ constexpr int dlugosc_kolejki_imu = 5;
 //IMU MPU6050
 constexpr uint8_t MPU_adres = 0x68;          //AD0 do GND; 0x69 gdy AD0 do VCC
 constexpr uint32_t I2C_czestotliwosc = 400000;
+constexpr float max_temperatura = 60.0f;     //[°C] temperatura z MPU6050, powyżej przekaźnik jest rozwierany
+constexpr float temperatura_powrotu = 55.0f; //[°C] ładowanie wraca dopiero po ostygnięciu poniżej tej wartości
 constexpr uint32_t okres_imu = 100;          //[ms]
 constexpr int ile_probek_kalibracji = 200;   //Kalibracja żyroskopu przy starcie (ładowarka musi stać nieruchomo)
 constexpr float imu_alfa = 0.98f;            //Filtr komplementarny: waga żyroskopu

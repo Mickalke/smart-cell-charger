@@ -12,6 +12,7 @@
 TaskHandle_t imu = NULL;
 std::atomic<bool> imu_ok{false};
 std::atomic<bool> imu_przewrocona{false};
+std::atomic<bool> imu_przegrzana{false};
 
 
 
@@ -190,6 +191,16 @@ static void imu_task(void *pvParameters){
         if (!przechylona && imu_przewrocona && teraz - zmiana_od >= czas_powrotu){
             imu_przewrocona = false;
             Serial.println("IMU: ladowarka znow stoi prosto");
+        }
+
+        //Przegrzanie z histerezą: wyłączenie powyżej max_temperatura, powrót dopiero poniżej temperatura_powrotu
+        if (!imu_przegrzana && d.temperatura > max_temperatura){
+            imu_przegrzana = true;
+            Serial.printf("IMU: za goraco (%.1f C), ladowanie wylaczone\n", d.temperatura);
+        }
+        if (imu_przegrzana && d.temperatura < temperatura_powrotu){
+            imu_przegrzana = false;
+            Serial.printf("IMU: temperatura w normie (%.1f C)\n", d.temperatura);
         }
 
         if (okres_logu_imu && logi_wlaczone && teraz - ostatni_log >= okres_logu_imu){

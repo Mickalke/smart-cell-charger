@@ -22,6 +22,7 @@ extern QueueHandle_t QueueImu;
 extern TaskHandle_t imu;
 extern std::atomic<bool> imu_ok;          //false gdy MPU6050 nie odpowiada
 extern std::atomic<bool> imu_przewrocona; //Przechył > max_kat_przechylu dłużej niż czas_przechylu
+extern std::atomic<bool> imu_przegrzana;  //Temperatura > max_temperatura, kasowane poniżej temperatura_powrotu
 
 void imu_start();
 DaneImu imu_dane();

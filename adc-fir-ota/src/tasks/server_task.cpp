@@ -39,11 +39,11 @@ int zbuduj_json(){
     const DaneImu &d = s.imu;
     int n = snprintf(json, sizeof(json),
         "{\"up\":%lu,\"meas\":%d,\"relay\":%d,\"manual\":%d,\"filtr\":\"%s\",\"rssi\":%d,\"limit\":%.0f,"
-        "\"imu\":{\"ok\":%d,\"fresh\":%d,\"przew\":%d,\"roll\":%.1f,\"pitch\":%.1f,\"tilt\":%.1f,"
+        "\"imu\":{\"ok\":%d,\"fresh\":%d,\"przew\":%d,\"gor\":%d,\"roll\":%.1f,\"pitch\":%.1f,\"tilt\":%.1f,"
         "\"temp\":%.1f,\"ax\":%.2f,\"ay\":%.2f,\"az\":%.2f},\"cells\":[",
         (unsigned long)(teraz / 1000), (int)pomiary_swieze, (int)przekaznik,
         (int)przekaznik_wylacz_reczne.load(), nazwa_filtru(), (int)WiFi.RSSI(), max_kat_przechylu,
-        (int)imu_ok.load(), (int)imu_swieze, (int)imu_przewrocona.load(),
+        (int)imu_ok.load(), (int)imu_swieze, (int)imu_przewrocona.load(), (int)imu_przegrzana.load(),
         d.roll, d.pitch, d.przechyl, d.temperatura, d.ax, d.ay, d.az);
 
     for (int i = 0; i < ile_ogniw; i++){
@@ -85,6 +85,18 @@ void handlePrzekaznik(){
     handleApi();
 }
 
+//POST /filtr, typ=fir|srednia|mediana (te same nazwy co w MQTT). Nowy filtr działa od następnego cyklu pomiaru.
+void handleFiltr(){
+    const String typ = server.arg("typ");
+    if (typ == "fir") rodzaj_filtru = Filtr::FIR;
+    else if (typ == "srednia") rodzaj_filtru = Filtr::SREDNIA;
+    else if (typ == "mediana") rodzaj_filtru = Filtr::MEDIANA;
+    else { server.send(400, "text/plain", "typ=fir|srednia|mediana"); return; }
+
+    Serial.printf("Filtr (strona): %s\n", nazwa_filtru());
+    handleApi();
+}
+
 //POST /restart: najpierw odpowiedź, żeby przeglądarka nie czekała na timeout, potem restart
 void handleRestart(){
     server.send(200, "text/plain", "restart");
@@ -106,6 +118,7 @@ bool startServer(){
     server.on("/", handleRoot);
     server.on("/api", handleApi);
     server.on("/przekaznik", HTTP_POST, handlePrzekaznik);
+    server.on("/filtr", HTTP_POST, handleFiltr);
     server.on("/restart", HTTP_POST, handleRestart);
     server.begin();
     xTaskCreate(serverTask, "server", 6144, nullptr, 10, nullptr);
